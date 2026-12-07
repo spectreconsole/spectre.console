@@ -2851,6 +2851,42 @@
         public int Height { get; }
         public int Width { get; }
     }
+    public sealed class Sparkline : Spectre.Console.Rendering.Renderable
+    {
+        public Sparkline() { }
+        public Sparkline(System.Collections.Generic.IEnumerable<double> data) { }
+        public Sparkline(System.Collections.Generic.IEnumerable<float> data) { }
+        public System.Collections.Generic.List<double> Data { get; }
+        public Spectre.Console.Style? HighStyle { get; set; }
+        public Spectre.Console.Style? LowStyle { get; set; }
+        public double? MaxValue { get; set; }
+        public int? MaxWidth { get; set; }
+        public double? MinValue { get; set; }
+        public Spectre.Console.SparklineOverflow Overflow { get; set; }
+        public Spectre.Console.Style? Style { get; set; }
+        protected override Spectre.Console.Rendering.Measurement Measure(Spectre.Console.Rendering.RenderOptions options, int maxWidth) { }
+        protected override System.Collections.Generic.IEnumerable<Spectre.Console.Rendering.Segment> Render(Spectre.Console.Rendering.RenderOptions options, int maxWidth) { }
+    }
+    public static class SparklineExtensions
+    {
+        public static Spectre.Console.Sparkline AddValue(this Spectre.Console.Sparkline sparkline, double value) { }
+        public static Spectre.Console.Sparkline Color(this Spectre.Console.Sparkline sparkline, Spectre.Console.Color color) { }
+        public static Spectre.Console.Sparkline Data(this Spectre.Console.Sparkline sparkline, System.Collections.Generic.IEnumerable<double> data) { }
+        public static Spectre.Console.Sparkline Data(this Spectre.Console.Sparkline sparkline, System.Collections.Generic.IEnumerable<float> data) { }
+        public static Spectre.Console.Sparkline Data(this Spectre.Console.Sparkline sparkline, params double[] data) { }
+        public static Spectre.Console.Sparkline HighStyle(this Spectre.Console.Sparkline sparkline, Spectre.Console.Style? style) { }
+        public static Spectre.Console.Sparkline LowStyle(this Spectre.Console.Sparkline sparkline, Spectre.Console.Style? style) { }
+        public static Spectre.Console.Sparkline MaxValue(this Spectre.Console.Sparkline sparkline, double? maxValue) { }
+        public static Spectre.Console.Sparkline MaxWidth(this Spectre.Console.Sparkline sparkline, int? maxWidth) { }
+        public static Spectre.Console.Sparkline MinValue(this Spectre.Console.Sparkline sparkline, double? minValue) { }
+        public static Spectre.Console.Sparkline Overflow(this Spectre.Console.Sparkline sparkline, Spectre.Console.SparklineOverflow overflow) { }
+        public static Spectre.Console.Sparkline Style(this Spectre.Console.Sparkline sparkline, Spectre.Console.Style? style) { }
+    }
+    public enum SparklineOverflow
+    {
+        Truncate = 0,
+        Resample = 1,
+    }
     public abstract class Spinner
     {
         protected Spinner() { }
