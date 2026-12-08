@@ -37,6 +37,22 @@ public partial class AnsiConsoleTests
         }
 
         [Fact]
+        public void Should_Output_Expected_Ansi_For_Link_With_A_Space_In_Url()
+        {
+            // Given
+            var console = new TestConsole()
+                .EmitAnsiSequences();
+
+            // When
+            const string Path = @"C:\Foo Bar\Baz.mp4";
+            console.Markup($"[link={Path}]Watch the video[/]");
+
+            // Then
+            console.Output.ShouldMatch(
+                "\e]8;id=[0-9]*;C:\\\\Foo Bar\\\\Baz\\.mp4\e\\\\Watch the video\e]8;;\e\\\\");
+        }
+
+        [Fact]
         public void Should_Output_Expected_Ansi_For_Link_With_Only_Url()
         {
             // Given
