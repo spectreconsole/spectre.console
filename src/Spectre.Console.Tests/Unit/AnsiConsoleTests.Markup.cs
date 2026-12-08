@@ -45,10 +45,11 @@ public partial class AnsiConsoleTests
 
             // When
             const string Path = @"C:\Foo Bar\Baz.mp4";
-            console.Markup($"[link={Path}]{Path.EscapeMarkup()}[/]");
+            console.Markup($"[link={Path}]Watch the video[/]");
 
             // Then
-            console.Output.ShouldContain(@"C:\Foo Bar\Baz.mp4");
+            console.Output.ShouldMatch(
+                "\e]8;id=[0-9]*;C:\\\\Foo Bar\\\\Baz\\.mp4\e\\\\Watch the video\e]8;;\e\\\\");
         }
 
         [Fact]
