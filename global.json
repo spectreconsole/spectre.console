@@ -1,7 +1,7 @@
 {
   "$schema": "http://json.schemastore.org/global",
   "sdk": {
-    "version": "11.0.100",
+    "version": "11.0.101",
     "rollForward": "latestFeature"
   }
 }
