@@ -91,6 +91,57 @@ public sealed class StatusTests
             .ParamName.ShouldBe("spinner");
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void SpinnerColumn_Setter_Should_Throw_When_Interval_Is_Not_Positive(int milliseconds)
+    {
+        // Given
+        var column = new SpinnerColumn();
+        var spinner = new CustomSpinner(TimeSpan.FromMilliseconds(milliseconds), "|");
+
+        // When
+        var result = Record.Exception(() => column.Spinner = spinner);
+
+        // Then
+        result.ShouldBeOfType<ArgumentException>()
+            .ParamName.ShouldBe("spinner");
+    }
+
+    [Fact]
+    public void SpinnerColumn_Setter_Should_Throw_When_Frames_Are_Empty()
+    {
+        // Given
+        var column = new SpinnerColumn();
+        var spinner = new CustomSpinner(TimeSpan.FromMilliseconds(100));
+
+        // When
+        var result = Record.Exception(() => column.Spinner = spinner);
+
+        // Then
+        result.ShouldBeOfType<ArgumentException>()
+            .ParamName.ShouldBe("spinner");
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(100, 0)]
+    public void SpinnerColumn_Setter_Should_Keep_Previous_Spinner_When_Validation_Fails(int milliseconds, int frameCount)
+    {
+        // Given
+        var previous = new CustomSpinner(TimeSpan.FromMilliseconds(100), "a", "b");
+        var column = new SpinnerColumn(previous);
+        var invalid = new CustomSpinner(
+            TimeSpan.FromMilliseconds(milliseconds),
+            Enumerable.Repeat("|", frameCount).ToArray());
+
+        // When
+        Record.Exception(() => column.Spinner = invalid);
+
+        // Then
+        column.Spinner.ShouldBeSameAs(previous);
+    }
+
     [Fact]
     [Expectation("Render")]
     public Task Should_Render_Status_Correctly()
