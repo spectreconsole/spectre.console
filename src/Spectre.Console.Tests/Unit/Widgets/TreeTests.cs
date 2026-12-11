@@ -125,4 +125,35 @@ public class TreeTests
                 string.Empty,
             });
     }
+
+    [Fact]
+    public void Should_Measure_Tree_By_Its_Content()
+    {
+        // Given
+        var tree = new Tree(new Text("Root"));
+        tree.AddNode(new Text("child"));
+
+        // When
+        var measurement = ((IRenderable)tree).Measure(
+            new RenderOptions(new Capabilities(), new Size(80, 24)), 80);
+
+        // Then
+        // "Root" is 4 cells, and "child" is 4 cells of guide + 5 cells of text.
+        measurement.Min.ShouldBe(9);
+        measurement.Max.ShouldBe(9);
+    }
+
+    [Fact]
+    public void Should_Not_Consume_The_Whole_Width_When_Measured_With_Unlimited_Width()
+    {
+        // Given
+        var tree = new Tree(new Text("Root"));
+
+        // When
+        var measurement = ((IRenderable)tree).Measure(
+            new RenderOptions(new Capabilities(), new Size(80, 24)), 80);
+
+        // Then
+        measurement.Max.ShouldBe(4);
+    }
 }
