@@ -32,7 +32,7 @@ public sealed class Padder : Renderable, IPaddable, IExpandable
     protected override Measurement Measure(RenderOptions options, int maxWidth)
     {
         var paddingWidth = Padding?.GetWidth() ?? 0;
-        var measurement = _child.Measure(options, maxWidth - paddingWidth);
+        var measurement = _child.Measure(options, Math.Max(0, maxWidth - paddingWidth));
 
         return new Measurement(
             measurement.Min + paddingWidth,
@@ -53,7 +53,7 @@ public sealed class Padder : Renderable, IPaddable, IExpandable
 
         if (!Expand)
         {
-            var measurement = _child.Measure(options, maxWidth - paddingWidth);
+            var measurement = _child.Measure(options, Math.Max(0, maxWidth - paddingWidth));
             childWidth = measurement.Max;
         }
 
@@ -72,7 +72,7 @@ public sealed class Padder : Renderable, IPaddable, IExpandable
             result.Add(Segment.LineBreak);
         }
 
-        var child = _child.Render(options, maxWidth - paddingWidth);
+        var child = _child.Render(options, Math.Max(0, maxWidth - paddingWidth));
         foreach (var line in Segment.SplitLines(child))
         {
             // Left padding
