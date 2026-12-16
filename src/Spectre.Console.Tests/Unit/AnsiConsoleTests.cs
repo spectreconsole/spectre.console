@@ -107,6 +107,67 @@ public partial class AnsiConsoleTests
         }
     }
 
+    [Collection(nameof(SystemConsoleCollection))]
+    public sealed class StaticWrite
+    {
+        [Theory]
+        [InlineData("{\"a\": 1}")]
+        [InlineData("{Pt.1} (TEST ~ 855D)")]
+        [InlineData("{0}")]
+        [InlineData("{0} {1}")]
+        [InlineData("{{foo}}")]
+        [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/1387")]
+        [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/1495")]
+        public void Should_Write_String_Literally_Without_Formatting(string text)
+        {
+            // Given
+            var original = AnsiConsole.Console;
+            using var console = new TestConsole();
+            AnsiConsole.Console = console;
+
+            try
+            {
+                // When
+                AnsiConsole.Write(text);
+
+                // Then
+                console.Output.ShouldBe(text);
+            }
+            finally
+            {
+                AnsiConsole.Reset();
+                AnsiConsole.Console = original;
+            }
+        }
+
+        [Fact]
+        public void Should_Write_String_Using_Current_Style()
+        {
+            // Given
+            var original = AnsiConsole.Console;
+            using var console = new TestConsole()
+                .Colors(ColorSystem.Standard)
+                .EmitAnsiSequences();
+            AnsiConsole.Console = console;
+
+            try
+            {
+                AnsiConsole.Foreground = Color.Red;
+
+                // When
+                AnsiConsole.Write("{0}");
+
+                // Then
+                console.Output.ShouldBe("\e[91m{0}\e[0m");
+            }
+            finally
+            {
+                AnsiConsole.Reset();
+                AnsiConsole.Console = original;
+            }
+        }
+    }
+
     public sealed class WriteLine
     {
         [Fact]
