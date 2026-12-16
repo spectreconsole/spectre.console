@@ -4,7 +4,6 @@ internal sealed class ProgressRefreshThread : IDisposable
 {
     private readonly ProgressContext _context;
     private readonly TimeSpan _refreshRate;
-    private readonly ManualResetEvent _running;
     private readonly ManualResetEvent _stopped;
     private readonly Thread? _thread;
 
@@ -12,7 +11,6 @@ internal sealed class ProgressRefreshThread : IDisposable
     {
         _context = context ?? throw new ArgumentNullException(nameof(context));
         _refreshRate = refreshRate;
-        _running = new ManualResetEvent(false);
         _stopped = new ManualResetEvent(false);
 
         _thread = new Thread(Run);
@@ -20,9 +18,11 @@ internal sealed class ProgressRefreshThread : IDisposable
         _thread.Start();
     }
 
+    internal bool IsAlive => _thread?.IsAlive == true;
+
     public void Dispose()
     {
-        if (_thread == null || !_running.WaitOne(0))
+        if (_thread == null)
         {
             return;
         }
@@ -31,13 +31,10 @@ internal sealed class ProgressRefreshThread : IDisposable
         _thread.Join();
 
         _stopped.Dispose();
-        _running.Dispose();
     }
 
     private void Run()
     {
-        _running.Set();
-
         try
         {
             while (!_stopped.WaitOne(_refreshRate))
@@ -48,7 +45,6 @@ internal sealed class ProgressRefreshThread : IDisposable
         finally
         {
             _stopped.Reset();
-            _running.Reset();
         }
     }
 }
