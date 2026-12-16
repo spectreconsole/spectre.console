@@ -24,11 +24,8 @@ public sealed class LiveDisplayContext
     /// <param name="target">The new live display target.</param>
     public void UpdateTarget(IRenderable? target)
     {
-        lock (Lock)
-        {
-            Live.SetRenderable(target);
-            Refresh();
-        }
+        Live.SetRenderable(target);
+        Refresh();
     }
 
     /// <summary>
@@ -36,10 +33,7 @@ public sealed class LiveDisplayContext
     /// </summary>
     public void Refresh()
     {
-        lock (Lock)
-        {
-            _console.Write(ControlCode.Empty);
-        }
+        _console.Write(ControlCode.Empty);
     }
 
     internal void SetOverflow(VerticalOverflow overflow, VerticalOverflowCropping cropping)
