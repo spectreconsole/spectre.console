@@ -205,7 +205,7 @@ public static class SelectionPromptExtensions
     }
 
     /// <summary>
-    /// Sets the value that will be returned if the prompt is cancelled with 'ESC'.
+    /// Sets a Func that will be triggered if the prompt is cancelled with 'ESC'.
     /// </summary>
     /// <typeparam name="T">The prompt result type.</typeparam>
     /// <param name="obj">The prompt.</param>
@@ -221,7 +221,7 @@ public static class SelectionPromptExtensions
     }
 
     /// <summary>
-    /// Sets a Func that will be triggered if the prompt is cancelled with 'ESC'.
+    /// Sets the value that will be returned if the prompt is cancelled with 'ESC'.
     /// </summary>
     /// <typeparam name="T">The prompt result type.</typeparam>
     /// <param name="obj">The prompt.</param>
