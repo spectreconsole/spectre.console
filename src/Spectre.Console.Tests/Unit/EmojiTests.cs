@@ -49,6 +49,7 @@ public sealed class EmojiTests
         [InlineData(":i:i:", ":i:i:")]
         [InlineData("::globe_showing_europe_africa::", ":🌍:")]
         [InlineData(":globe_showing_europe_africa::globe_showing_europe_africa:", "🌍🌍")]
+        [InlineData(":rocket:rocket:", "🚀🚀")]
         [InlineData("::globe_showing_europe_africa:::test:::globe_showing_europe_africa:::", ":🌍::test::🌍::")]
         public void Can_Handle_Different_Combinations(string markup, string expected)
         {
