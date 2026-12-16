@@ -28,8 +28,9 @@ internal static class AnsiMarkupTagParser
 
         var parts = text.Split([' ']);
         var foreground = true;
-        foreach (var part in parts)
+        for (var index = 0; index < parts.Length; index++)
         {
+            var part = parts[index];
             if (part.Equals("default", StringComparison.OrdinalIgnoreCase))
             {
                 continue;
@@ -47,6 +48,15 @@ internal static class AnsiMarkupTagParser
                 {
                     error = "A link has already been set.";
                     return null;
+                }
+
+                // A link target can contain spaces (for example a Windows path). Keep the
+                // target together unless every remaining token is a style token, which
+                // preserves the existing `link=... black on white` form.
+                if (index + 1 < parts.Length && !AreAllStyleTokens(parts, index + 1))
+                {
+                    effectiveLink = part.Substring(5) + " " + string.Join(" ", parts.Skip(index + 1));
+                    break;
                 }
 
                 effectiveLink = part.Substring(5);
@@ -144,6 +154,35 @@ internal static class AnsiMarkupTagParser
                 effectiveBackground,
                 effectiveDecoration),
             link);
+    }
+
+    private static bool AreAllStyleTokens(string[] parts, int startIndex)
+    {
+        for (var index = startIndex; index < parts.Length; index++)
+        {
+            if (!IsStyleToken(parts[index]))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool IsStyleToken(string part)
+    {
+        if (part.Equals("default", StringComparison.OrdinalIgnoreCase)
+            || part.Equals("on", StringComparison.OrdinalIgnoreCase)
+            || DecorationTable.GetDecoration(part) != null
+            || ColorTable.GetColor(part) != null
+            || part.StartsWith("#", StringComparison.OrdinalIgnoreCase)
+            || part.StartsWith("rgb", StringComparison.OrdinalIgnoreCase)
+            || int.TryParse(part, out _))
+        {
+            return true;
+        }
+
+        return false;
     }
 
     private static Color? ParseHexColor(string hex, out string? error)
