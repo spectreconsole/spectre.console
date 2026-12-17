@@ -56,6 +56,68 @@ public sealed class Tree : Renderable, IHasTreeNodes
     }
 
     /// <inheritdoc />
+    protected override Measurement Measure(RenderOptions options, int maxWidth)
+    {
+        var min = 0;
+        var max = 0;
+        var visitedNodes = new HashSet<TreeNode>();
+
+        var stack = new Stack<Queue<TreeNode>>();
+        stack.Push(new Queue<TreeNode>([_root]));
+
+        var levels = new List<Segment>();
+        levels.Add(GetGuide(options, TreeGuidePart.Continue));
+
+        while (stack.Count > 0)
+        {
+            var stackNode = stack.Pop();
+            if (stackNode.Count == 0)
+            {
+                levels.RemoveLast();
+                if (levels.Count > 0)
+                {
+                    levels.AddOrReplaceLast(GetGuide(options, TreeGuidePart.Fork));
+                }
+
+                continue;
+            }
+
+            var isLastChild = stackNode.Count == 1;
+            var current = stackNode.Dequeue();
+            if (!visitedNodes.Add(current))
+            {
+                throw new CircularTreeException("Cycle detected in tree - unable to render.");
+            }
+
+            stack.Push(stackNode);
+
+            if (isLastChild)
+            {
+                levels.AddOrReplaceLast(GetGuide(options, TreeGuidePart.End));
+            }
+
+            var prefixWidth = Segment.CellCount(levels.Skip(1));
+            var available = Math.Max(0, maxWidth - prefixWidth);
+            var measurement = current.Renderable.Measure(options, available);
+
+            min = Math.Max(min, prefixWidth + Math.Min(measurement.Min, available));
+            max = Math.Max(max, prefixWidth + Math.Min(measurement.Max, available));
+
+            if (current.Expanded && current.Nodes.Count > 0)
+            {
+                levels.AddOrReplaceLast(GetGuide(options, isLastChild ? TreeGuidePart.Space : TreeGuidePart.Continue));
+                levels.Add(GetGuide(options, current.Nodes.Count == 1 ? TreeGuidePart.End : TreeGuidePart.Fork));
+
+                stack.Push(new Queue<TreeNode>(current.Nodes));
+            }
+        }
+
+        return new Measurement(
+            Math.Min(min, maxWidth),
+            Math.Min(Math.Max(min, max), maxWidth));
+    }
+
+    /// <inheritdoc />
     protected override IEnumerable<Segment> Render(RenderOptions options, int maxWidth)
     {
         var result = new List<Segment>();

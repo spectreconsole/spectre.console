@@ -163,6 +163,26 @@ public sealed class TableMeasurerTests
         result.ShouldBe(new Measurement(3, 3));
     }
 
+    [Fact]
+    public void Should_Measure_Tree_Cells_By_Their_Content()
+    {
+        // Given
+        var table = CreateTable(
+            CreateColumn("Path"),
+            CreateColumn("Instances").NoWrap());
+        var tree = new Tree(new Text("Sonarr"));
+        tree.AddNode(new Text("sonarr-instance"));
+        table.AddRow(new Text("config/sonarr.yml"), new Rows(new Text(string.Empty), tree));
+
+        // When
+        var result = CalculateColumnWidths(table, 40);
+
+        // Then
+        // The tree cell must not take the whole table width and starve the other column.
+        result[0].ShouldBe(17);
+        result[1].ShouldBe(19);
+    }
+
     private static Table CreateTable(params TableColumn[] columns)
     {
         var table = new Table().NoBorder();
