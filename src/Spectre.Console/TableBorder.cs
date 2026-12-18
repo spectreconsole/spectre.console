@@ -65,6 +65,68 @@ public abstract partial class TableBorder
         return builder.ToString();
     }
 
+    internal string GetColumnRow(
+        TablePart part,
+        IReadOnlyList<int> widths,
+        IReadOnlyList<IColumn> columns,
+        IReadOnlyList<bool>? aboveSeparators,
+        IReadOnlyList<bool>? belowSeparators)
+    {
+        var hasMergedAbove = aboveSeparators != null && aboveSeparators.Any(s => !s);
+        var hasMergedBelow = belowSeparators != null && belowSeparators.Any(s => !s);
+
+        if ((!hasMergedAbove && !hasMergedBelow)
+            || this is Rendering.MarkdownTableBorder or Rendering.MinimalistTableBorder)
+        {
+            return GetColumnRow(part, widths, columns);
+        }
+
+        var (left, center, separator, right) = GetTableParts(part);
+        if (string.IsNullOrEmpty(separator))
+        {
+            return GetColumnRow(part, widths, columns);
+        }
+
+        var builder = new StringBuilder();
+        builder.Append(left);
+
+        foreach (var (columnIndex, _, lastColumn, columnWidth) in widths.Enumerate())
+        {
+            var padding = columns[columnIndex].Padding;
+            var centerWidth = padding.GetLeftSafe() + columnWidth + padding.GetRightSafe();
+            builder.Append(center.Repeat(centerWidth));
+
+            if (!lastColumn)
+            {
+                var hasAbove = part != TablePart.Top && (aboveSeparators == null || aboveSeparators[columnIndex]);
+                var hasBelow = part != TablePart.Bottom && (belowSeparators == null || belowSeparators[columnIndex]);
+
+                var cellSeparator = (hasAbove, hasBelow) switch
+                {
+                    (true, true) => separator,
+                    (true, false) when part == TablePart.Bottom => separator,
+                    (false, true) when part == TablePart.Top => separator,
+                    (true, false) => ResolveSeparatorPart(TableBorderPart.FooterBottomSeparator, center),
+                    (false, true) => ResolveSeparatorPart(TableBorderPart.HeaderTopSeparator, center),
+                    (false, false) => center,
+                };
+
+                builder.Append(cellSeparator);
+            }
+        }
+
+        builder.Append(right);
+        return builder.ToString();
+    }
+
+    private string ResolveSeparatorPart(TableBorderPart part, string fallback)
+    {
+        var resolved = GetPart(part);
+        return string.IsNullOrWhiteSpace(resolved) && !string.IsNullOrWhiteSpace(fallback)
+            ? fallback
+            : resolved;
+    }
+
     /// <summary>
     /// Gets the table parts used to render a specific table row.
     /// </summary>
