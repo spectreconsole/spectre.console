@@ -204,6 +204,46 @@ public sealed class MarkupTests
         console.Output.NormalizeLineEndings().ShouldBe("Value: <null>");
     }
 
+    [Fact]
+    public void MarkupInterpolated_Should_Escape_Formattable_Arguments()
+    {
+        // Given
+        var console = new TestConsole();
+        var formattable = new BracketFormattable();
+
+        // When
+        Exception ex = Record.Exception(() => console.MarkupInterpolated($"This is a {formattable}"));
+
+        // Then
+        ex.ShouldBeNull();
+        console.Output.NormalizeLineEndings().ShouldBe("This is a [brackets]");
+    }
+
+    [Fact]
+    public void MarkupInterpolated_Should_Honour_Format_On_Formattable_Arguments()
+    {
+        // Given
+        var console = new TestConsole();
+        var formattable = new BracketFormattable();
+
+        // When
+        Exception ex = Record.Exception(() => console.MarkupInterpolated($"Value: {formattable:abc}"));
+
+        // Then
+        ex.ShouldBeNull();
+        console.Output.NormalizeLineEndings().ShouldBe("Value: [abc]");
+    }
+
+    private sealed class BracketFormattable : IFormattable
+    {
+        public string ToString(string? format, IFormatProvider? formatProvider)
+        {
+            return format == null ? "[brackets]" : $"[{format}]";
+        }
+
+        public override string ToString() => "[brackets]";
+    }
+
     private class CoolThing
     {
         public override string ToString() => "This[contains, braces].";
