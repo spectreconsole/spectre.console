@@ -279,7 +279,10 @@ internal static class TableRenderer
         }
 
         var separators = new bool[columnCount - 1];
-        Array.Fill(separators, true);
+        for (var i = 0; i < separators.Length; i++)
+        {
+            separators[i] = true;
+        }
 
         var colIndex = 0;
         foreach (var item in row)
