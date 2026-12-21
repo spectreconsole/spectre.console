@@ -120,9 +120,10 @@ internal sealed class DefaultProgressRenderer : ProgressRenderer
     {
         lock (_lock)
         {
-            yield return _live.PositionCursor(options);
+            var items = renderables as IReadOnlyList<IRenderable> ?? renderables.ToList();
+            yield return _live.PositionCursor(options, LiveRenderable.HasVisibleOutput(items));
 
-            foreach (var renderable in renderables)
+            foreach (var renderable in items)
             {
                 yield return renderable;
             }

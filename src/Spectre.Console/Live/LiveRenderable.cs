@@ -37,7 +37,7 @@ internal sealed class LiveRenderable : Renderable
         }
     }
 
-    public IRenderable PositionCursor(RenderOptions options)
+    public IRenderable PositionCursor(RenderOptions options, bool clearPreviousFrame = false)
     {
         lock (_lock)
         {
@@ -63,12 +63,35 @@ internal sealed class LiveRenderable : Renderable
             return ControlCode.Create(options.Capabilities, w =>
             {
                 w.Write("\r"); // More efficient than CHA (CSI 1 G)?
-                if (linesToMoveUp > 0)
+                if (clearPreviousFrame)
+                {
+                    // Clear the previous frame so wrapped writes cannot keep leftover characters.
+                    w.EraseInLine(2);
+                    for (var count = 0; count < linesToMoveUp; count++)
+                    {
+                        w.CursorUp(1);
+                        w.EraseInLine(2);
+                    }
+                }
+                else if (linesToMoveUp > 0)
                 {
                     w.CursorUp(linesToMoveUp);
                 }
             });
         }
+    }
+
+    internal static bool HasVisibleOutput(IEnumerable<IRenderable> renderables)
+    {
+        foreach (var renderable in renderables)
+        {
+            if (renderable is not ControlCode)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public IRenderable RestoreCursor()
