@@ -36,27 +36,25 @@ internal sealed class DefaultProgressRenderer : ProgressRenderer
 
     public override void Completed(bool clear)
     {
-        lock (_lock)
+        if (clear)
         {
-            if (clear)
-            {
-                _console.Write(_live.RestoreCursor());
-            }
-            else
-            {
-                if (_live.HasRenderable && _live.DidOverflow)
-                {
-                    // Redraw the whole live renderable
-                    _console.Write(_live.RestoreCursor());
-                    _live.Overflow = VerticalOverflow.Visible;
-                    _console.Write(_live.Target);
-                }
-
-                _console.WriteLine();
-            }
-
-            _console.Cursor.Show();
+            _console.Write(_live.RestoreCursor());
         }
+        else
+        {
+            var target = _live.Target;
+            if (target != null && _live.DidOverflow)
+            {
+                // Redraw the whole live renderable
+                _console.Write(_live.RestoreCursor());
+                _live.Overflow = VerticalOverflow.Visible;
+                _console.Write(target);
+            }
+
+            _console.WriteLine();
+        }
+
+        _console.Cursor.Show();
     }
 
     public override void Update(ProgressContext context)
