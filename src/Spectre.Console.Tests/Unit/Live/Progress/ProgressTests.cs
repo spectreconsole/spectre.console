@@ -4,6 +4,28 @@ namespace Spectre.Console.Tests.Unit;
 public sealed class ProgressTests
 {
     [Fact]
+    public void Should_Stop_Refresh_Thread_When_Disposed_Before_It_Starts()
+    {
+        for (var i = 0; i < 100; i++)
+        {
+            var console = new TestConsole();
+            var renderer = new DefaultProgressRenderer(
+                console,
+                new List<ProgressColumn>(),
+                TimeSpan.FromSeconds(10),
+                false,
+                false,
+                (renderable, _) => renderable);
+            var context = new ProgressContext(console, renderer, TimeProvider.System);
+            var refresh = new ProgressRefreshThread(context, TimeSpan.FromSeconds(10));
+
+            refresh.Dispose();
+
+            Assert.False(refresh.IsAlive);
+        }
+    }
+
+    [Fact]
     public void Should_Render_Task_Correctly()
     {
         // Given
