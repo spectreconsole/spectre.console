@@ -935,4 +935,151 @@ public sealed class TextPromptTests
         // Then
         return Verifier.Verify(console.Output);
     }
+
+    [Fact]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/2132")]
+    public void Should_Accept_Non_Ascii_Default_Value_When_Editable()
+    {
+        // Given
+        var console = new TestConsole();
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        // When
+        var result = console.Prompt(
+            new TextPrompt<string>("Enter text:")
+                .DefaultValue("ㅎ")
+                .EditableDefaultValue(true));
+
+        // Then
+        result.ShouldBe("ㅎ");
+    }
+
+    [Fact]
+    public void Should_Backspace_Remove_Surrogate_Pair_As_Single_Rune_Leaving_Preceding_Char()
+    {
+        // Given
+        var console = new TestConsole();
+        PushUnicodeText(console, "a😀");
+        console.Input.PushKey(ConsoleKey.Backspace);
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        // When
+        var result = console.Prompt(new TextPrompt<string>("Enter:"));
+
+        // Then
+        result.ShouldBe("a");
+    }
+
+    [Fact]
+    public void Should_Backspace_Remove_Lone_Emoji_Leaving_Empty_String()
+    {
+        // Given
+        var console = new TestConsole();
+        PushUnicodeText(console, "😀");
+        console.Input.PushKey(ConsoleKey.Backspace);
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        // When
+        var result = console.Prompt(new TextPrompt<string>("Enter:").AllowEmpty());
+
+        // Then
+        result.ShouldBe(string.Empty);
+    }
+
+    [Fact]
+    public void Should_Backspace_Through_Mixed_Width_Sequence_Peeling_One_Rune_At_A_Time()
+    {
+        // Given
+        var console = new TestConsole();
+        PushUnicodeText(console, "a한😀");
+        console.Input.PushKey(ConsoleKey.Backspace);
+        console.Input.PushKey(ConsoleKey.Backspace);
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        // When
+        var result = console.Prompt(new TextPrompt<string>("Enter:"));
+
+        // Then
+        result.ShouldBe("a");
+    }
+
+    [Fact]
+    [Expectation("SecretValueBackspaceWideChar")]
+    public Task Should_Erase_One_Mask_Cell_Per_Backspace_For_Wide_Char_In_Secret_Mode()
+    {
+        // Given
+        var console = new TestConsole();
+        PushUnicodeText(console, "한");
+        console.Input.PushKey(ConsoleKey.Backspace);
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        // When
+        console.Prompt(new TextPrompt<string>("Enter:").Secret().AllowEmpty());
+
+        // Then
+        return Verifier.Verify(console.Output);
+    }
+
+    [Theory]
+    [InlineData("한", 1)]
+    [InlineData("😀", 2)]
+    public void Should_Erase_Every_Mask_Of_The_Last_Character_In_Secret_Mode(string input, int masks)
+    {
+        // Given
+        var console = new TestConsole();
+        PushUnicodeText(console, input);
+        console.Input.PushKey(ConsoleKey.Backspace);
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        // When
+        console.Prompt(new TextPrompt<string>("Enter:").Secret().AllowEmpty());
+
+        // Then
+        console.Output.Count(c => c == '*').ShouldBe(masks);
+        console.Output.Count(c => c == '\b').ShouldBe(masks * 2);
+    }
+
+    [Fact]
+    [Expectation("AutocompleteWideCharErase")]
+    public Task Should_Erase_By_Cell_Width_When_Autocomplete_Replaces_Wide_Char_Text()
+    {
+        // Given
+        var console = new TestConsole();
+        PushUnicodeText(console, "한");
+        console.Input.PushKey(ConsoleKey.Tab);
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        // When
+        console.Prompt(
+            new TextPrompt<string>("Choose:")
+                .AddChoice("한국어")
+                .AddChoice("English"));
+
+        // Then
+        return Verifier.Verify(console.Output);
+    }
+
+    [Fact]
+    public void Should_Erase_One_Mask_Per_Character_When_Autocomplete_Replaces_Secret_Text()
+    {
+        // Given
+        var console = new TestConsole();
+        PushUnicodeText(console, "한");
+        console.Input.PushKey(ConsoleKey.Tab);
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        // When
+        console.Prompt(new TextPrompt<string>("Choose:").Secret().AddChoice("한국어"));
+
+        // Then
+        console.Output.Count(c => c == '\b').ShouldBe(2);
+    }
+
+    private static void PushUnicodeText(TestConsole console, string text)
+    {
+        foreach (var character in text)
+        {
+            console.Input.PushKey(new ConsoleKeyInfo(character, ConsoleKey.Packet, false, false, false));
+        }
+    }
 }
