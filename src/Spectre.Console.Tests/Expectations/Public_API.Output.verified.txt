@@ -3254,6 +3254,7 @@
         public Spectre.Console.TreeGuide Guide { get; set; }
         public System.Collections.Generic.List<Spectre.Console.TreeNode> Nodes { get; }
         public Spectre.Console.Style? Style { get; set; }
+        protected override Spectre.Console.Rendering.Measurement Measure(Spectre.Console.Rendering.RenderOptions options, int maxWidth) { }
         protected override System.Collections.Generic.IEnumerable<Spectre.Console.Rendering.Segment> Render(Spectre.Console.Rendering.RenderOptions options, int maxWidth) { }
     }
     public static class TreeExtensions
