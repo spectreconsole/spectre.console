@@ -14,6 +14,7 @@ internal sealed class ProgressBar : Renderable, IHasCulture
     public char AsciiBar { get; set; } = '-';
     public bool ShowValue { get; set; }
     public bool IsIndeterminate { get; set; }
+    public bool IsFinished { get; set; }
     public CultureInfo? Culture { get; set; }
     public Func<double, CultureInfo, string>? ValueFormatter { get; set; }
 
@@ -34,7 +35,9 @@ internal sealed class ProgressBar : Renderable, IHasCulture
     {
         var width = Math.Min(Width ?? maxWidth, maxWidth);
         var completedBarCount = Math.Min(MaxValue, Math.Max(0, Value));
-        var isCompleted = completedBarCount >= MaxValue;
+        var isCompleted = IsIndeterminate
+            ? IsFinished
+            : completedBarCount >= MaxValue;
 
         if (IsIndeterminate && !isCompleted)
         {
@@ -48,7 +51,9 @@ internal sealed class ProgressBar : Renderable, IHasCulture
 
         var bar = !options.Unicode ? AsciiBar : UnicodeBar;
         var style = isCompleted ? FinishedStyle : CompletedStyle;
-        var barCount = Math.Max(0, (int)(width * (completedBarCount / MaxValue)));
+        var barCount = IsIndeterminate
+            ? width
+            : Math.Max(0, (int)(width * (completedBarCount / MaxValue)));
 
         // Show value?
         var value = ValueFormatter != null ? ValueFormatter(completedBarCount, Culture ?? CultureInfo.InvariantCulture) : completedBarCount.ToString(Culture ?? CultureInfo.InvariantCulture);
