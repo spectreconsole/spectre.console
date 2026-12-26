@@ -7,6 +7,7 @@ internal sealed class TableMeasurer : TableAccessor
     private readonly int? _explicitWidth;
     private readonly TableBorder _border;
     private readonly bool _padRightCell;
+    private readonly bool _isGrid;
 
     public TableMeasurer(Table table, RenderOptions options)
         : base(table, options)
@@ -14,6 +15,7 @@ internal sealed class TableMeasurer : TableAccessor
         _explicitWidth = table.Width;
         _border = table.Border;
         _padRightCell = table.PadRightCell;
+        _isGrid = table.IsGrid;
     }
 
     public int CalculateTotalCellWidth(int maxWidth)
@@ -183,50 +185,46 @@ internal sealed class TableMeasurer : TableAccessor
             var currentColumnIndex = 0;
             foreach (var item in row)
             {
-                if (currentColumnIndex == columnIndex)
+                if (item is TableCell tableCell)
                 {
-                    // This cell starts at the column we're measuring
-                    if (item is TableCell tableCell)
+                    var span = Math.Min(tableCell.ColumnSpan, Columns.Count - currentColumnIndex);
+                    if (columnIndex >= currentColumnIndex && columnIndex < currentColumnIndex + span)
                     {
-                        // For spanning cells, distribute the measurement across spanned columns
                         var cellMeasure = tableCell.Content.Measure(Options, maxWidth);
 
-                        if (tableCell.ColumnSpan > 1)
+                        if (span > 1)
                         {
-                            // Distribute the measurement evenly across spanned columns
-                            var minPerColumn = cellMeasure.Min / tableCell.ColumnSpan;
-                            var maxPerColumn = cellMeasure.Max / tableCell.ColumnSpan;
-                            minWidths.Add(minPerColumn);
-                            maxWidths.Add(maxPerColumn);
+                            var extraWidth = GetSpannedExtraWidth(currentColumnIndex, span);
+                            var netMin = Math.Max(0, cellMeasure.Min - extraWidth);
+                            var netMax = Math.Max(0, cellMeasure.Max - extraWidth);
+                            var offset = columnIndex - currentColumnIndex;
+
+                            minWidths.Add((netMin / span) + (offset < netMin % span ? 1 : 0));
+                            maxWidths.Add((netMax / span) + (offset < netMax % span ? 1 : 0));
                         }
                         else
                         {
                             minWidths.Add(cellMeasure.Min);
                             maxWidths.Add(cellMeasure.Max);
                         }
+
+                        break; // Found the cell for this column, move to next row
                     }
-                    else
+
+                    currentColumnIndex += tableCell.ColumnSpan;
+                }
+                else
+                {
+                    if (currentColumnIndex == columnIndex)
                     {
                         var rowMeasure = item.Measure(Options, maxWidth);
                         minWidths.Add(rowMeasure.Min);
                         maxWidths.Add(rowMeasure.Max);
+                        break; // Found the cell for this column, move to next row
                     }
-                    break; // Found the cell for this column, move to next row
-                }
-                else if (item is TableCell tableCell && currentColumnIndex + tableCell.ColumnSpan > columnIndex)
-                {
-                    // This column is covered by a spanning cell that started earlier
-                    // Contribute a portion of the spanning cell's measurement
-                    var cellMeasure = tableCell.Content.Measure(Options, maxWidth);
-                    var minPerColumn = cellMeasure.Min / tableCell.ColumnSpan;
-                    var maxPerColumn = cellMeasure.Max / tableCell.ColumnSpan;
-                    minWidths.Add(minPerColumn);
-                    maxWidths.Add(maxPerColumn);
-                    break;
-                }
 
-                // Advance column index
-                currentColumnIndex += item is TableCell tc ? tc.ColumnSpan : 1;
+                    currentColumnIndex += 1;
+                }
             }
         }
 
@@ -235,6 +233,30 @@ internal sealed class TableMeasurer : TableAccessor
         return new Measurement(
             minWidths.Count > 0 ? minWidths.Max() : padding,
             maxWidths.Count > 0 ? maxWidths.Max() : maxWidth);
+    }
+
+    private int GetSpannedExtraWidth(int startColumnIndex, int span)
+    {
+        var extraWidth = 0;
+        for (var i = 1; i < span; i++)
+        {
+            var colIndex = startColumnIndex + i;
+            if (colIndex < Columns.Count)
+            {
+                if (_border.Visible)
+                {
+                    extraWidth += 1;
+                }
+
+                if ((_border.Visible && _border.UsePadding) || _isGrid)
+                {
+                    extraWidth += Columns[colIndex].Padding.GetLeftSafe();
+                    extraWidth += Columns[colIndex].Padding.GetRightSafe();
+                }
+            }
+        }
+
+        return extraWidth;
     }
 
     // Reduce widths so that the total is less or equal to the max width.

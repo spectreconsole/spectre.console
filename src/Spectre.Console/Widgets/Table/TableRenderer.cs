@@ -22,6 +22,11 @@ internal static class TableRenderer
         var result = new List<Segment>();
         result.AddRange(RenderAnnotation(context, context.Title, _defaultHeadingStyle));
 
+        // Precompute which internal column boundaries have a vertical separator in each row
+        var rowSeparators = context.Rows
+            .Select(r => GetRowColumnSeparators(r, columnWidths.Count))
+            .ToList();
+
         // Iterate all rows
         foreach (var (index, isFirstRow, isLastRow, row) in context.Rows.Enumerate())
         {
@@ -92,7 +97,7 @@ internal static class TableRenderer
             // Show top of header?
             if (isFirstRow && context.ShowBorder)
             {
-                var separator = context.Border.GetColumnRow(TablePart.Top, columnWidths, context.Columns);
+                var separator = context.Border.GetColumnRow(TablePart.Top, columnWidths, context.Columns, null, rowSeparators[index]);
                 if (!string.IsNullOrEmpty(separator))
                 {
                     result.Add(new Segment(separator, context.BorderStyle));
@@ -103,7 +108,8 @@ internal static class TableRenderer
             // Show footer separator?
             if (context.ShowFooters && isLastRow && context.ShowBorder && context.HasFooters)
             {
-                var textBorder = context.Border.GetColumnRow(TablePart.FooterSeparator, columnWidths, context.Columns);
+                var above = index > 0 ? rowSeparators[index - 1] : null;
+                var textBorder = context.Border.GetColumnRow(TablePart.FooterSeparator, columnWidths, context.Columns, above, rowSeparators[index]);
                 if (!string.IsNullOrEmpty(textBorder))
                 {
                     result.Add(new Segment(textBorder, context.BorderStyle));
@@ -225,7 +231,8 @@ internal static class TableRenderer
             // Show header separator?
             if (isFirstRow && context.ShowBorder && context.ShowHeaders && context.HasRows)
             {
-                var separator = context.Border.GetColumnRow(TablePart.HeaderSeparator, columnWidths, context.Columns);
+                var below = index + 1 < rowSeparators.Count ? rowSeparators[index + 1] : null;
+                var separator = context.Border.GetColumnRow(TablePart.HeaderSeparator, columnWidths, context.Columns, rowSeparators[index], below);
                 result.Add(new Segment(separator, context.BorderStyle));
                 result.Add(Segment.LineBreak);
             }
@@ -241,7 +248,8 @@ internal static class TableRenderer
                 var isRenderingFooter = hasVisibleFootes && isNextLastLine;
                 if (!isRenderingFooter)
                 {
-                    var separator = context.Border.GetColumnRow(TablePart.RowSeparator, columnWidths, context.Columns);
+                    var below = index + 1 < rowSeparators.Count ? rowSeparators[index + 1] : null;
+                    var separator = context.Border.GetColumnRow(TablePart.RowSeparator, columnWidths, context.Columns, rowSeparators[index], below);
                     result.Add(new Segment(separator, context.BorderStyle));
                     result.Add(Segment.LineBreak);
                 }
@@ -250,7 +258,7 @@ internal static class TableRenderer
             // Show bottom of footer?
             if (isLastRow && context.ShowBorder)
             {
-                var separator = context.Border.GetColumnRow(TablePart.Bottom, columnWidths, context.Columns);
+                var separator = context.Border.GetColumnRow(TablePart.Bottom, columnWidths, context.Columns, rowSeparators[index], null);
                 if (!string.IsNullOrEmpty(separator))
                 {
                     result.Add(new Segment(separator, context.BorderStyle));
@@ -261,6 +269,34 @@ internal static class TableRenderer
 
         result.AddRange(RenderAnnotation(context, context.Caption, _defaultCaptionStyle));
         return result;
+    }
+
+    private static bool[] GetRowColumnSeparators(TableRow row, int columnCount)
+    {
+        if (columnCount <= 1)
+        {
+            return [];
+        }
+
+        var separators = new bool[columnCount - 1];
+        for (var i = 0; i < separators.Length; i++)
+        {
+            separators[i] = true;
+        }
+
+        var colIndex = 0;
+        foreach (var item in row)
+        {
+            var span = item is TableCell tc ? tc.ColumnSpan : 1;
+            for (var i = 0; i < span - 1 && colIndex + i < separators.Length; i++)
+            {
+                separators[colIndex + i] = false;
+            }
+
+            colIndex += span;
+        }
+
+        return separators;
     }
 
     private static IEnumerable<Segment> RenderAnnotation(TableRendererContext context, TableTitle? header,
