@@ -993,4 +993,234 @@ public sealed class ProgressTests
         // Then
         result.ShouldBeFalse();
     }
+
+    [Fact]
+    public void Indeterminate_Task_Should_Not_Be_Finished_When_Value_Reaches_MaxValue()
+    {
+        // Given
+        var console = new TestConsole().Interactive();
+        var progress = new Progress(console)
+            .Columns(new ProgressBarColumn())
+            .AutoRefresh(false)
+            .AutoClear(false);
+
+        var task = default(ProgressTask);
+
+        // When
+        progress.Start(ctx =>
+        {
+            task = ctx.AddTask("foo");
+            task.IsIndeterminate = true;
+            task.Value = task.MaxValue;
+        });
+
+        // Then
+        task.ShouldNotBeNull();
+        task.IsFinished.ShouldBeFalse();
+        task.Percentage.ShouldBe(0);
+
+        // Also verify zero MaxValue stays unfinished
+        task.MaxValue = 0;
+        task.IsFinished.ShouldBeFalse();
+        task.Percentage.ShouldBe(0);
+    }
+
+    [Fact]
+    public void Indeterminate_Task_Should_Finish_When_Stopped()
+    {
+        // Given
+        var console = new TestConsole().Interactive();
+        var progress = new Progress(console)
+            .Columns(new ProgressBarColumn())
+            .AutoRefresh(false)
+            .AutoClear(false);
+
+        var task = default(ProgressTask);
+
+        // When
+        progress.Start(ctx =>
+        {
+            task = ctx.AddTask("foo");
+            task.IsIndeterminate = true;
+            task.StopTask();
+        });
+
+        // Then
+        task.ShouldNotBeNull();
+        task.IsFinished.ShouldBeTrue();
+        task.Percentage.ShouldBe(100);
+    }
+
+    [Fact]
+    public void Indeterminate_Task_Should_Finish_When_Switched_To_Determinate_At_MaxValue()
+    {
+        // Given
+        var console = new TestConsole().Interactive();
+        var progress = new Progress(console)
+            .Columns(new ProgressBarColumn())
+            .AutoRefresh(false)
+            .AutoClear(false);
+
+        var task = default(ProgressTask);
+        var finishedWhileIndeterminate = true;
+
+        // When
+        progress.Start(ctx =>
+        {
+            task = ctx.AddTask("foo");
+            task.IsIndeterminate = true;
+            task.Value = task.MaxValue;
+            finishedWhileIndeterminate = task.IsFinished;
+
+            task.IsIndeterminate = false;
+        });
+
+        // Then
+        task.ShouldNotBeNull();
+        finishedWhileIndeterminate.ShouldBeFalse();
+        task.IsFinished.ShouldBeTrue();
+        task.Percentage.ShouldBe(100);
+    }
+
+    [Fact]
+    public void Indeterminate_Task_Should_Not_Be_Hidden_By_HideCompleted_When_Value_Reaches_MaxValue()
+    {
+        // Given
+        var console = new TestConsole()
+            .Width(20)
+            .Interactive()
+            .EmitAnsiSequences();
+
+        var progress = new Progress(console)
+            .Columns(new TaskDescriptionColumn())
+            .AutoRefresh(false)
+            .AutoClear(false)
+            .HideCompleted(true);
+
+        // When
+        progress.Start(ctx =>
+        {
+            var task = ctx.AddTask("foo");
+            task.IsIndeterminate = true;
+            task.Value = task.MaxValue;
+        });
+
+        // Then
+        console.Output.ShouldContain("foo");
+    }
+
+    [Fact]
+    public void Indeterminate_Task_Should_Be_Hidden_By_HideCompleted_When_Stopped()
+    {
+        // Given
+        var console = new TestConsole()
+            .Width(20)
+            .Interactive()
+            .EmitAnsiSequences();
+
+        var progress = new Progress(console)
+            .Columns(new TaskDescriptionColumn())
+            .AutoRefresh(false)
+            .AutoClear(false)
+            .HideCompleted(true);
+
+        // When
+        progress.Start(ctx =>
+        {
+            var task = ctx.AddTask("foo");
+            task.IsIndeterminate = true;
+            task.StopTask();
+        });
+
+        // Then
+        console.Output.ShouldNotContain("foo");
+    }
+
+    [Fact]
+    public void Indeterminate_PercentageColumn_Should_Show_Zero_When_Value_Reaches_MaxValue_And_Hundred_When_Stopped()
+    {
+        // Given
+        var runningConsole = new TestConsole().Width(20).Interactive();
+        var runningProgress = new Progress(runningConsole)
+            .Columns(new PercentageColumn())
+            .AutoRefresh(false)
+            .AutoClear(false);
+
+        var stoppedConsole = new TestConsole().Width(20).Interactive();
+        var stoppedProgress = new Progress(stoppedConsole)
+            .Columns(new PercentageColumn())
+            .AutoRefresh(false)
+            .AutoClear(false);
+
+        // When
+        runningProgress.Start(ctx =>
+        {
+            var task = ctx.AddTask("foo");
+            task.IsIndeterminate = true;
+            task.Value = task.MaxValue;
+        });
+
+        stoppedProgress.Start(ctx =>
+        {
+            var task = ctx.AddTask("foo");
+            task.IsIndeterminate = true;
+            task.StopTask();
+        });
+
+        // Then
+        runningConsole.Output.ShouldContain("0%");
+        runningConsole.Output.ShouldNotContain("100%");
+        stoppedConsole.Output.ShouldContain("100%");
+    }
+
+    [Fact]
+    public void Indeterminate_Task_Should_Remain_In_Progress_In_Fallback_Mode_When_Value_Reaches_MaxValue()
+    {
+        // Given
+        var console = new TestConsole();
+        var progress = new Progress(console).AutoRefresh(false);
+
+        // When
+        progress.Start(ctx =>
+        {
+            var task = ctx.AddTask("foo");
+            task.IsIndeterminate = true;
+            task.Value = task.MaxValue;
+            ctx.Refresh();
+        });
+
+        // Then
+        console.Output.ShouldContain("foo: in progress");
+        console.Output.ShouldNotContain("100%");
+    }
+
+    [Fact]
+    public void IsFinished_Should_Be_False_When_Started_Indeterminate_Task_Reaches_MaxValue()
+    {
+        // Given
+        var console = new TestConsole().Interactive();
+        var progress = new Progress(console)
+            .Columns(new ProgressBarColumn())
+            .AutoRefresh(false)
+            .AutoClear(false);
+
+        var finishedAtMaxValue = true;
+        var finishedAfterStop = false;
+
+        // When
+        progress.Start(ctx =>
+        {
+            var task = ctx.AddTask("foo");
+            task.IsIndeterminate = true;
+            task.Value = task.MaxValue;
+            finishedAtMaxValue = ctx.IsFinished;
+
+            task.StopTask();
+            finishedAfterStop = ctx.IsFinished;
+        });
+
+        // Then
+        finishedAtMaxValue.ShouldBeFalse();
+        finishedAfterStop.ShouldBeTrue();
+    }
 }
