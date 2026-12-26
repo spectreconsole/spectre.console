@@ -21,7 +21,8 @@ public static partial class AnsiConsoleExtensions
             injectedQueue = new Queue<ConsoleKeyInfo>();
             foreach (var ch in initialInput)
             {
-                var consoleKey = (int)ch <= 0xFF ? (ConsoleKey)ch : ConsoleKey.Packet;
+                // Console keys must be between 0 and 255
+                var consoleKey = ch <= 0xFF ? (ConsoleKey)ch : ConsoleKey.Packet;
                 injectedQueue.Enqueue(new ConsoleKeyInfo(ch, consoleKey, false, false, false));
             }
         }
@@ -65,7 +66,7 @@ public static partial class AnsiConsoleExtensions
                 if (!string.IsNullOrEmpty(replace))
                 {
                     // Render the suggestion
-                    console.Write("\b \b".Repeat(Cell.GetCellLength(text)), style);
+                    console.Write("\b \b".Repeat(GetEchoedWidth(text, secret)), style);
                     console.Write(replace);
                     text = replace;
                     continue;
@@ -76,15 +77,14 @@ public static partial class AnsiConsoleExtensions
             {
                 if (text.Length > 0)
                 {
-                    var charsToRemove = text.Length >= 2 && char.IsHighSurrogate(text[text.Length - 2]) && char.IsLowSurrogate(text[text.Length - 1]) ? 2 : 1;
-                    var lastRuneText = text.Substring(text.Length - charsToRemove);
-                    text = text.Substring(0, text.Length - charsToRemove);
+                    // Remove both halves of a surrogate pair
+                    var isSurrogatePair = text.Length > 1 && char.IsSurrogatePair(text, text.Length - 2);
+                    var removed = text.Substring(text.Length - (isSurrogatePair ? 2 : 1));
+                    text = text.Substring(0, text.Length - removed.Length);
 
                     if (mask != null)
                     {
-                        var cellWidth = secret ? 1 : Cell.GetCellLength(lastRuneText);
-                        if (cellWidth >= 1) console.Write("\b \b");
-                        if (cellWidth >= 2) console.Write("\b \b");
+                        console.Write("\b \b".Repeat(GetEchoedWidth(removed, secret)));
                     }
                 }
 
@@ -98,6 +98,12 @@ public static partial class AnsiConsoleExtensions
                 console.Write(secret ? output.Mask(mask) : output, style);
             }
         }
+    }
+
+    private static int GetEchoedWidth(string text, bool secret)
+    {
+        // Secrets are echoed as one mask per character, no matter how wide the character is
+        return secret ? text.Length : Cell.GetCellLength(text);
     }
 
     private static string AutoComplete(List<string> autocomplete, string text,
