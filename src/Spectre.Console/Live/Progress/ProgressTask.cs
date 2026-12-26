@@ -315,7 +315,7 @@ public sealed class ProgressTask : IProgress<double>
             }
 
             var totalTime = newestSampleTime - first.Timestamp;
-            if (totalTime == TimeSpan.Zero)
+            if (totalTime <= TimeSpan.Zero)
             {
                 return _cachedLastSpeed = null;
             }
@@ -353,7 +353,7 @@ public sealed class ProgressTask : IProgress<double>
             }
 
             var speed = GetSpeed();
-            if (speed == null || speed == 0)
+            if (speed == null || speed <= 0)
             {
                 return null;
             }
@@ -362,7 +362,12 @@ public sealed class ProgressTask : IProgress<double>
             // TimeSpan creation to throw an OverflowException. Just return
             // the maximum possible remaining time instead of overflowing.
             var estimate = (MaxValue - Value) / speed.Value;
-            if (estimate > TimeSpan.MaxValue.TotalSeconds)
+            if (double.IsNaN(estimate))
+            {
+                return null;
+            }
+
+            if (estimate >= TimeSpan.MaxValue.TotalSeconds)
             {
                 return TimeSpan.MaxValue;
             }
