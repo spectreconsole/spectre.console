@@ -106,8 +106,8 @@ public abstract partial class TableBorder
                     (true, true) => separator,
                     (true, false) when part == TablePart.Bottom => separator,
                     (false, true) when part == TablePart.Top => separator,
-                    (true, false) => ResolveSeparatorPart(TableBorderPart.FooterBottomSeparator, center),
-                    (false, true) => ResolveSeparatorPart(TableBorderPart.HeaderTopSeparator, center),
+                    (true, false) => GetJunction(separator, hasAbove: true),
+                    (false, true) => GetJunction(separator, hasAbove: false),
                     (false, false) => center,
                 };
 
@@ -119,12 +119,19 @@ public abstract partial class TableBorder
         return builder.ToString();
     }
 
-    private string ResolveSeparatorPart(TableBorderPart part, string fallback)
+    // Removes the upper or lower arm of a separator, but keeps its line style
+    private static string GetJunction(string separator, bool hasAbove)
     {
-        var resolved = GetPart(part);
-        return string.IsNullOrWhiteSpace(resolved) && !string.IsNullOrWhiteSpace(fallback)
-            ? fallback
-            : resolved;
+        return separator switch
+        {
+            "┼" => hasAbove ? "┴" : "┬",
+            "╋" => hasAbove ? "┻" : "┳",
+            "╬" => hasAbove ? "╩" : "╦",
+            "╇" => hasAbove ? "┻" : "┯",
+            "┿" => hasAbove ? "┷" : "┯",
+            "╪" => hasAbove ? "╧" : "╤",
+            _ => separator,
+        };
     }
 
     /// <summary>

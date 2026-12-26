@@ -387,6 +387,73 @@ public sealed class TableTests
 
                 """.NormalizeLineEndings());
         }
+
+        [Fact]
+        public void Should_Adjust_Row_Separator_Intersections_For_HeavyHead_Border()
+        {
+            // Given
+            var console = new TestConsole().Width(50);
+            var table = new Table()
+                .Border(TableBorder.HeavyHead)
+                .AddColumns("1", "2", "3")
+                .AddRow(new TableCell("123456789").Span(3))
+                .AddRow("4", "5", "6")
+                .AddRow(new TableCell("987654321").Span(3))
+                .AddRow("7", "8", "9")
+                .ShowRowSeparators();
+
+            // When
+            console.Write(table);
+
+            // Then
+            console.Output.NormalizeLineEndings().ShouldBe(
+                """
+                ┏━━━┳━━━┳━━━┓
+                ┃ 1 ┃ 2 ┃ 3 ┃
+                ┡━━━┻━━━┻━━━┩
+                │ 123456789 │
+                ├───┬───┬───┤
+                │ 4 │ 5 │ 6 │
+                ├───┴───┴───┤
+                │ 987654321 │
+                ├───┬───┬───┤
+                │ 7 │ 8 │ 9 │
+                └───┴───┴───┘
+
+                """.NormalizeLineEndings());
+        }
+
+        [Fact]
+        public void Should_Adjust_Row_Separator_Intersections_For_DoubleEdge_Border()
+        {
+            // Given
+            var console = new TestConsole().Width(50);
+            var table = new Table()
+                .Border(TableBorder.DoubleEdge)
+                .AddColumns("1", "2", "3")
+                .AddRow(new TableCell("123456789").Span(3))
+                .AddRow("4", "5", "6")
+                .AddRow(new TableCell("987654321").Span(3))
+                .ShowRowSeparators();
+
+            // When
+            console.Write(table);
+
+            // Then
+            console.Output.NormalizeLineEndings().ShouldBe(
+                """
+                ╔═══╤═══╤═══╗
+                ║ 1 │ 2 │ 3 ║
+                ╟───┴───┴───╢
+                ║ 123456789 ║
+                ╟───┬───┬───╢
+                ║ 4 │ 5 │ 6 ║
+                ╟───┴───┴───╢
+                ║ 987654321 ║
+                ╚═══════════╝
+
+                """.NormalizeLineEndings());
+        }
     }
 
     [Fact]
