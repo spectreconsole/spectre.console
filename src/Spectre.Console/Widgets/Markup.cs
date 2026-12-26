@@ -105,17 +105,45 @@ public sealed class Markup : Renderable, IHasJustification, IOverflowable
         return text.RemoveMarkup();
     }
 
-    internal static string EscapeInterpolated(IFormatProvider provider, FormattableString value)
+    internal static string EscapeInterpolated(IFormatProvider? provider, FormattableString value)
     {
-        object?[] args = value.GetArguments()
-            .Select(arg => arg switch
+        return string.Format(new EscapingFormatProvider(provider), value.Format, value.GetArguments());
+    }
+
+    private sealed class EscapingFormatProvider : IFormatProvider, ICustomFormatter
+    {
+        private readonly IFormatProvider? _provider;
+        private readonly ICustomFormatter? _inner;
+
+        public EscapingFormatProvider(IFormatProvider? provider)
+        {
+            _provider = provider;
+            _inner = provider?.GetFormat(typeof(ICustomFormatter)) as ICustomFormatter;
+        }
+
+        public object? GetFormat(Type? formatType)
+        {
+            return formatType == typeof(ICustomFormatter) ? this : _provider?.GetFormat(formatType);
+        }
+
+        public string Format(string? format, object? arg, IFormatProvider? formatProvider)
+        {
+            var text = _inner?.Format(format, arg, _provider);
+            if (text == null)
             {
-                null => null,
-                string text => text.EscapeMarkup(),
-                IFormattable => arg,
-                _ => arg.ToString()?.EscapeMarkup(),
-            })
-            .ToArray();
-        return string.Format(provider, value.Format, args);
+                // Like string.Format, use the default formatting if there is
+                // no custom formatter, or if it returns null.
+                if (arg is FormattableString nested)
+                {
+                    return EscapeInterpolated(_provider, nested);
+                }
+
+                text = arg is IFormattable formattable
+                    ? formattable.ToString(format, _provider)
+                    : arg?.ToString();
+            }
+
+            return text?.EscapeMarkup() ?? string.Empty;
+        }
     }
 }
