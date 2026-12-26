@@ -7,6 +7,11 @@ internal static class AnsiMarkupTagParser
         var result = Parse(text, out var error);
         if (error != null)
         {
+            if (text.Contains("link=", StringComparison.OrdinalIgnoreCase))
+            {
+                error += " If the link contains spaces, replace them with %20.";
+            }
+
             throw new InvalidOperationException(error);
         }
 
