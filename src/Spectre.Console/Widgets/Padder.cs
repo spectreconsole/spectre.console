@@ -54,7 +54,7 @@ public sealed class Padder : Renderable, IPaddable, IExpandable
         if (!Expand)
         {
             var measurement = _child.Measure(options, Math.Max(0, maxWidth - paddingWidth));
-            childWidth = measurement.Max;
+            childWidth = Math.Max(0, measurement.Max);
         }
 
         var width = childWidth + paddingWidth;

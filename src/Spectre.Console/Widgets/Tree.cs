@@ -158,7 +158,7 @@ public sealed class Tree : Renderable, IHasTreeNodes
             }
 
             var prefix = levels.Skip(1).ToList();
-            var renderableLines = Segment.SplitLines(current.Renderable.Render(options, maxWidth - Segment.CellCount(prefix)));
+            var renderableLines = Segment.SplitLines(current.Renderable.Render(options, Math.Max(0, maxWidth - Segment.CellCount(prefix))));
 
             foreach (var (_, isFirstLine, _, line) in renderableLines.Enumerate())
             {

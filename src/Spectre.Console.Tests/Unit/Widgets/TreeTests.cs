@@ -156,4 +156,22 @@ public class TreeTests
         // Then
         measurement.Max.ShouldBe(4);
     }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void Should_Not_Throw_When_The_Guides_Are_Wider_Than_The_Console(int width)
+    {
+        // Given
+        var console = new TestConsole().Width(width);
+        var tree = new Tree("Root");
+        tree.AddNode(new Align(new Text("child"), HorizontalAlignment.Center));
+
+        // When
+        var result = Record.Exception(() => console.Write(tree));
+
+        // Then
+        result.ShouldBeNull();
+    }
 }
