@@ -42,9 +42,10 @@ internal sealed class LiveDisplayRenderer : IRenderHook
     {
         lock (_context.Lock)
         {
-            yield return _context.Live.PositionCursor(options);
+            var items = renderables as IReadOnlyList<IRenderable> ?? renderables.ToList();
+            yield return _context.Live.PositionCursor(options, LiveRenderable.HasVisibleOutput(items));
 
-            foreach (var renderable in renderables)
+            foreach (var renderable in items)
             {
                 yield return renderable;
             }
