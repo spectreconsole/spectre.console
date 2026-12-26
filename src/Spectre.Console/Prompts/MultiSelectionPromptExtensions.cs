@@ -302,7 +302,7 @@ public static class MultiSelectionPromptExtensions
     }
 
     /// <summary>
-    /// Sets the value that will be returned if the prompt is cancelled with 'ESC'.
+    /// Sets a Func that will be triggered if the prompt is cancelled with 'ESC'.
     /// </summary>
     /// <typeparam name="T">The prompt result type.</typeparam>
     /// <param name="obj">The prompt.</param>
@@ -318,7 +318,7 @@ public static class MultiSelectionPromptExtensions
     }
 
     /// <summary>
-    /// Sets a Func that will be triggered if the prompt is cancelled with 'ESC'.
+    /// Sets the value that will be returned if the prompt is cancelled with 'ESC'.
     /// Sets result to the configured List.
     /// </summary>
     /// <typeparam name="T">The prompt result type.</typeparam>
@@ -334,7 +334,7 @@ public static class MultiSelectionPromptExtensions
     }
 
     /// <summary>
-    /// Sets a Func that will be triggered if the prompt is cancelled with 'ESC'.
+    /// Sets the value that will be returned if the prompt is cancelled with 'ESC'.
     /// Sets result to a List containing only the configured item.
     /// </summary>
     /// <typeparam name="T">The prompt result type.</typeparam>
@@ -350,7 +350,7 @@ public static class MultiSelectionPromptExtensions
     }
 
     /// <summary>
-    /// Sets a Func that will be triggered if the prompt is cancelled with 'ESC'.
+    /// Sets the value that will be returned if the prompt is cancelled with 'ESC'.
     /// Sets result to an empty List.
     /// </summary>
     /// <typeparam name="T">The prompt result type.</typeparam>
