@@ -14,7 +14,7 @@ internal static class AnsiMarkupHighlighter
 
         var parts = IndexedMarkupSegment.Parse(markup);
         var plain = string.Concat(parts.Select(p => p.Text));
-        var startIndex = plain.IndexOf(query, StringComparison.Ordinal);
+        var startIndex = plain.IndexOf(query, StringComparison.OrdinalIgnoreCase);
         var endIndex = startIndex + query.Length;
 
         if (startIndex == -1)
