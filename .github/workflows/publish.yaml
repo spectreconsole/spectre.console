@@ -33,8 +33,14 @@ jobs:
       - name: Setup .NET SDK (global.json)
         uses: actions/setup-dotnet@v6
 
+      - name: Log in to NuGet
+        id: nuget-login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
       - name: Publish
         shell: bash
         run: |
           dotnet tool restore
-          dotnet make publish --nuget-key="${{secrets.NUGET_API_KEY}}"
+          dotnet make publish --nuget-key="${{ steps.nuget-login.outputs.NUGET_API_KEY }}"
