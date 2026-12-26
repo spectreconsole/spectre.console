@@ -116,6 +116,24 @@ public sealed class PadderTests
         result.ShouldBeNull();
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void Should_Not_Throw_When_The_Child_Is_A_Table_That_Does_Not_Fit(int width)
+    {
+        // Given
+        var console = new TestConsole().Width(width);
+        var table = new Table().AddColumns("Foo", "Bar");
+        var padder = new Padder(table, new Padding(1));
+
+        // When
+        var result = Record.Exception(() => console.Write(padder));
+
+        // Then
+        result.ShouldBeNull();
+    }
+
     private sealed class WidthSpy : Renderable
     {
         public int? MinimumSeen { get; private set; }
