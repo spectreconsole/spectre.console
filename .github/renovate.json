@@ -14,5 +14,15 @@
   },
   "ignorePaths": [
     "resources/scripts/**"
+  ],
+  "packageRules": [
+    {
+      "description": "These must not be newer than the compiler in the SDK from global.json",
+      "matchPackageNames": [
+        "Microsoft.CodeAnalysis.CSharp",
+        "Microsoft.CodeAnalysis.Analyzers"
+      ],
+      "enabled": false
+    }
   ]
 }
