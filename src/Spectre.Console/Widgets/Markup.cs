@@ -105,45 +105,42 @@ public sealed class Markup : Renderable, IHasJustification, IOverflowable
         return text.RemoveMarkup();
     }
 
-    internal static string EscapeInterpolated(IFormatProvider provider, FormattableString value)
+    internal static string EscapeInterpolated(IFormatProvider? provider, FormattableString value)
     {
         return string.Format(new EscapingFormatProvider(provider), value.Format, value.GetArguments());
     }
 
     private sealed class EscapingFormatProvider : IFormatProvider, ICustomFormatter
     {
-        private readonly IFormatProvider _provider;
+        private readonly IFormatProvider? _provider;
         private readonly ICustomFormatter? _inner;
 
-        public EscapingFormatProvider(IFormatProvider provider)
+        public EscapingFormatProvider(IFormatProvider? provider)
         {
             _provider = provider;
-            _inner = provider.GetFormat(typeof(ICustomFormatter)) as ICustomFormatter;
+            _inner = provider?.GetFormat(typeof(ICustomFormatter)) as ICustomFormatter;
         }
 
         public object? GetFormat(Type? formatType)
         {
-            return formatType == typeof(ICustomFormatter) ? this : _provider.GetFormat(formatType);
+            return formatType == typeof(ICustomFormatter) ? this : _provider?.GetFormat(formatType);
         }
 
         public string Format(string? format, object? arg, IFormatProvider? formatProvider)
         {
-            string? text;
-            if (_inner != null)
+            var text = _inner?.Format(format, arg, _provider);
+            if (text == null)
             {
-                text = _inner.Format(format, arg, _provider);
-            }
-            else if (arg is null)
-            {
-                return string.Empty;
-            }
-            else if (arg is IFormattable formattable)
-            {
-                text = formattable.ToString(format, _provider);
-            }
-            else
-            {
-                text = arg.ToString();
+                // Like string.Format, use the default formatting if there is
+                // no custom formatter, or if it returns null.
+                if (arg is FormattableString nested)
+                {
+                    return EscapeInterpolated(_provider, nested);
+                }
+
+                text = arg is IFormattable formattable
+                    ? formattable.ToString(format, _provider)
+                    : arg?.ToString();
             }
 
             return text?.EscapeMarkup() ?? string.Empty;
