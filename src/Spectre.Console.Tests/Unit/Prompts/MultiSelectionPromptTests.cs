@@ -566,6 +566,96 @@ public sealed class MultiSelectionPromptTests
             "(Press <space> to select, <enter> to accept)",
         ]);
     }
+
+    [Fact]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/2180")]
+    public void Should_Ignore_Space_On_Disabled_Item()
+    {
+        // Given
+        var console = new TestConsole();
+        console.Profile.Capabilities.Interactive = true;
+        console.Input.PushKey(ConsoleKey.Spacebar);
+        console.Input.PushKey(ConsoleKey.DownArrow);
+        console.Input.PushKey(ConsoleKey.Spacebar);
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        var prompt = new MultiSelectionPrompt<string>().Title("Select");
+        prompt.AddChoice("First").Disable();
+        prompt.AddChoice("Second");
+
+        // When
+        var selection = prompt.Show(console);
+
+        // Then
+        selection.ShouldBe(["Second"]);
+        console.Output.ShouldContain("[ ] First");
+    }
+
+    [Fact]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/2180")]
+    public void Should_Skip_Disabled_Children_When_Selecting_Group()
+    {
+        // Given
+        var console = new TestConsole();
+        console.Profile.Capabilities.Interactive = true;
+        console.Input.PushKey(ConsoleKey.Spacebar);
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        var prompt = new MultiSelectionPrompt<string>().Title("Select");
+        var group = prompt.AddChoice("Group");
+        group.AddChild("First");
+        group.AddChild("Second").Disable();
+        group.AddChild("Third");
+
+        // When
+        var selection = prompt.Show(console);
+
+        // Then
+        selection.ShouldBe(["First", "Third"]);
+    }
+
+    [Fact]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/2180")]
+    public void Should_Render_Disabled_Item_With_Disabled_Style()
+    {
+        // Given
+        var console = new TestConsole().EmitAnsiSequences();
+        console.Profile.Capabilities.Interactive = true;
+        console.Input.PushKey(ConsoleKey.DownArrow);
+        console.Input.PushKey(ConsoleKey.Spacebar);
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        var prompt = new MultiSelectionPrompt<string>().Title("Select");
+        prompt.DisabledStyle = new Style(foreground: Color.Red);
+        prompt.AddChoice("First").Disable();
+        prompt.AddChoice("Second");
+
+        // When
+        var selection = prompt.Show(console);
+
+        // Then
+        selection.ShouldBe(["Second"]);
+        console.Output.ShouldContain("\u001b[38;5;9m");
+    }
+
+    [Fact]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/2180")]
+    public void Should_Throw_When_All_Choices_Are_Disabled()
+    {
+        // Given
+        var console = new TestConsole();
+        console.Profile.Capabilities.Interactive = true;
+
+        var prompt = new MultiSelectionPrompt<string>().Title("Select");
+        prompt.AddChoice("First").Disable();
+        prompt.AddChoice("Second").Disable();
+
+        // When
+        var exception = Should.Throw<InvalidOperationException>(() => prompt.Show(console));
+
+        // Then
+        exception.Message.ShouldContain("all choices are disabled");
+    }
 }
 
 file sealed class CustomItem

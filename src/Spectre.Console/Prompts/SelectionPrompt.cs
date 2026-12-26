@@ -241,7 +241,7 @@ public sealed class SelectionPrompt<T> : IPrompt<T>, IListPromptStrategy<T>
                 text = text.RemoveMarkup().EscapeMarkup();
             }
 
-            if (searchText.Length > 0 && !(item.Node.IsGroup && Mode == SelectionMode.Leaf))
+            if (searchText.Length > 0 && !item.Node.IsDisabled && !(item.Node.IsGroup && Mode == SelectionMode.Leaf))
             {
                 text = AnsiMarkup.Highlight(text, searchText, searchHighlightStyle);
             }

@@ -14,7 +14,7 @@ internal sealed class ListPromptState<T>
     public bool SearchEnabled { get; }
     public bool IsCancelled { get; private set; }
     public IReadOnlyList<ListPromptItem<T>> Items { get; }
-    private readonly IReadOnlyList<int>? _leafIndexes;
+    private readonly IReadOnlyList<int>? _selectableIndexes;
 
     public ListPromptItem<T> Current => Items[Index];
     public string SearchText { get; private set; }
@@ -37,17 +37,19 @@ internal sealed class ListPromptState<T>
         SearchEnabled = searchEnabled;
         SearchText = string.Empty;
 
-        if (SkipUnselectableItems && mode == SelectionMode.Leaf)
+        if (SkipUnselectableItems)
         {
-            _leafIndexes =
+            // In leaf mode group headers are unselectable as well.
+            // In independent mode only disabled items are skipped.
+            _selectableIndexes =
                 Items
                     .Select((item, index) => new { item, index })
-                    .Where(x => !x.item.IsGroup && !x.item.IsDisabled)
+                    .Where(x => !x.item.IsDisabled && (mode != SelectionMode.Leaf || !x.item.IsGroup))
                     .Select(x => x.index)
                     .ToList()
                     .AsReadOnly();
 
-            Index = _leafIndexes.Contains(initialIndex) ? initialIndex : _leafIndexes.FirstOrDefault();
+            Index = _selectableIndexes.Contains(initialIndex) ? initialIndex : _selectableIndexes.FirstOrDefault();
         }
         else
         {
@@ -58,60 +60,60 @@ internal sealed class ListPromptState<T>
     public bool Update(ConsoleKeyInfo keyInfo)
     {
         var index = Index;
-        if (SkipUnselectableItems && Mode == SelectionMode.Leaf)
+        if (SkipUnselectableItems)
         {
-            Debug.Assert(_leafIndexes != null, nameof(_leafIndexes) + " != null");
-            var currentLeafIndex = _leafIndexes.IndexOf(index);
+            Debug.Assert(_selectableIndexes != null, nameof(_selectableIndexes) + " != null");
+            var currentSelectableIndex = _selectableIndexes.IndexOf(index);
             switch (keyInfo.Key)
             {
                 case ConsoleKey.UpArrow:
                 case ConsoleKey.K:
-                    if (currentLeafIndex > 0)
+                    if (currentSelectableIndex > 0)
                     {
-                        index = _leafIndexes[currentLeafIndex - 1];
+                        index = _selectableIndexes[currentSelectableIndex - 1];
                     }
                     else if (WrapAround)
                     {
-                        index = _leafIndexes.LastOrDefault();
+                        index = _selectableIndexes.LastOrDefault();
                     }
 
                     break;
 
                 case ConsoleKey.DownArrow:
                 case ConsoleKey.J:
-                    if (currentLeafIndex < _leafIndexes.Count - 1)
+                    if (currentSelectableIndex < _selectableIndexes.Count - 1)
                     {
-                        index = _leafIndexes[currentLeafIndex + 1];
+                        index = _selectableIndexes[currentSelectableIndex + 1];
                     }
                     else if (WrapAround)
                     {
-                        index = _leafIndexes.FirstOrDefault();
+                        index = _selectableIndexes.FirstOrDefault();
                     }
 
                     break;
 
                 case ConsoleKey.Home:
-                    index = _leafIndexes.FirstOrDefault();
+                    index = _selectableIndexes.FirstOrDefault();
                     break;
 
                 case ConsoleKey.End:
-                    index = _leafIndexes.LastOrDefault();
+                    index = _selectableIndexes.LastOrDefault();
                     break;
 
                 case ConsoleKey.PageUp:
-                    index = Math.Max(currentLeafIndex - PageSize, 0);
-                    if (index < _leafIndexes.Count)
+                    index = Math.Max(currentSelectableIndex - PageSize, 0);
+                    if (index < _selectableIndexes.Count)
                     {
-                        index = _leafIndexes[index];
+                        index = _selectableIndexes[index];
                     }
 
                     break;
 
                 case ConsoleKey.PageDown:
-                    index = Math.Min(currentLeafIndex + PageSize, _leafIndexes.Count - 1);
-                    if (index < _leafIndexes.Count)
+                    index = Math.Min(currentSelectableIndex + PageSize, _selectableIndexes.Count - 1);
+                    if (index < _selectableIndexes.Count)
                     {
-                        index = _leafIndexes[index];
+                        index = _selectableIndexes[index];
                     }
 
                     break;

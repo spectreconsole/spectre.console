@@ -848,6 +848,76 @@ public sealed class SelectionPromptTests
             "  Third   ",
         ]);
     }
+
+    [Fact]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/2180")]
+    public void Should_Throw_When_All_Choices_Are_Disabled()
+    {
+        // Given
+        var console = new TestConsole();
+        console.Profile.Capabilities.Interactive = true;
+
+        var prompt = new SelectionPrompt<string>().Title("Select one");
+        prompt.AddChoice("First").Disable();
+        prompt.AddChoice("Second").Disable();
+
+        // When
+        var exception = Should.Throw<InvalidOperationException>(() => prompt.Show(console));
+
+        // Then
+        exception.Message.ShouldContain("all choices are disabled");
+    }
+
+    [Fact]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/2180")]
+    public void Should_Skip_Disabled_Item_In_Independent_Mode()
+    {
+        // Given
+        var console = new TestConsole();
+        console.Profile.Capabilities.Interactive = true;
+        console.Input.PushKey(ConsoleKey.DownArrow);
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        var prompt = new SelectionPrompt<string>()
+            .Title("Select one")
+            .Mode(SelectionMode.Independent);
+        prompt.AddChoice("First");
+        prompt.AddChoice("Second").Disable();
+        prompt.AddChoice("Group").AddChild("Child");
+
+        // When
+        var selection = prompt.Show(console);
+
+        // Then
+        selection.ShouldBe("Group");
+    }
+
+    [Fact]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/2180")]
+    public void Should_Skip_Children_Of_Disabled_Group_In_Leaf_Mode()
+    {
+        // Given
+        var console = new TestConsole();
+        console.Profile.Capabilities.Interactive = true;
+        console.Input.PushKey(ConsoleKey.DownArrow);
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        var prompt = new SelectionPrompt<string>()
+            .Title("Select one")
+            .Mode(SelectionMode.Leaf);
+        prompt.AddChoice("First");
+        var group = prompt.AddChoice("Group");
+        group.AddChild("Child one");
+        group.AddChild("Child two");
+        group.Disable();
+        prompt.AddChoice("Last");
+
+        // When
+        var selection = prompt.Show(console);
+
+        // Then
+        selection.ShouldBe("Last");
+    }
 }
 
 file sealed class CustomSelectionItem

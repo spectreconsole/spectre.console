@@ -6,7 +6,8 @@ namespace Spectre.Console;
 public static class SelectionItemExtensions
 {
     /// <summary>
-    /// Disables the item, if it supports being disabled.
+    /// Disables the item. A disabled item is rendered with the prompt's
+    /// disabled style and cannot be navigated to or selected.
     /// </summary>
     /// <typeparam name="T">The data type.</typeparam>
     /// <param name="item">The item to disable.</param>
@@ -14,9 +15,12 @@ public static class SelectionItemExtensions
     public static ISelectionItem<T> Disable<T>(this ISelectionItem<T> item)
         where T : notnull
     {
-        if (item is IDisableableSelectionItem<T> disableable)
+        ArgumentNullException.ThrowIfNull(item);
+
+        if (item is ListPromptItem<T> node)
         {
-            disableable.Disable();
+            node.IsDisabled = true;
+            node.IsSelected = false;
         }
 
         return item;

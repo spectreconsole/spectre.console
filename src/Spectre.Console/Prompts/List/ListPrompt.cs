@@ -44,6 +44,14 @@ internal sealed class ListPrompt<T>
             throw new InvalidOperationException("Cannot show an empty selection prompt. Please call the AddChoice() method to configure the prompt.");
         }
 
+        var selectable = selectionMode == SelectionMode.Leaf
+            ? nodes.Where(x => !x.IsGroup).ToList()
+            : nodes;
+        if (selectable.All(x => x.IsDisabled))
+        {
+            throw new InvalidOperationException("Cannot show a selection prompt where all choices are disabled.");
+        }
+
         var state = new ListPromptState<T>(
             nodes,
             converter,

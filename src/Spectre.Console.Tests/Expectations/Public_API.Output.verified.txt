@@ -2241,12 +2241,6 @@
         bool NoWrap { get; set; }
         int? Width { get; set; }
     }
-    public interface IDisableableSelectionItem<T> : Spectre.Console.ISelectionItem<T>
-        where T :  notnull
-    {
-        bool IsDisabled { get; }
-        Spectre.Console.IDisableableSelectionItem<T> Disable();
-    }
     public interface IExclusivityMode
     {
         T Run<T>(System.Func<T> func);
@@ -2447,6 +2441,7 @@
         public System.Func<System.Collections.Generic.List<T>>? CancelResult { get; set; }
         public System.Func<T, string>? Converter { get; set; }
         public T DefaultValue { get; set; }
+        public Spectre.Console.Style? DisabledStyle { get; set; }
         public Spectre.Console.Style? HighlightStyle { get; set; }
         public string? InstructionsText { get; set; }
         public Spectre.Console.SelectionMode Mode { get; set; }
