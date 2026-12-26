@@ -234,6 +234,63 @@ public sealed class MarkupTests
         console.Output.NormalizeLineEndings().ShouldBe("Value: [abc]");
     }
 
+    [Fact]
+    public void MarkupInterpolated_Should_Not_Throw_When_Provider_Is_Null()
+    {
+        // Given
+        var console = new TestConsole();
+        var date = new DateTime(2021, 2, 3);
+
+        // When
+        Exception ex = Record.Exception(() => console.MarkupInterpolated(null!, $"Value: {date:yyyy-MM-dd}"));
+
+        // Then
+        ex.ShouldBeNull();
+        console.Output.NormalizeLineEndings().ShouldBe("Value: 2021-02-03");
+    }
+
+    [Fact]
+    public void MarkupInterpolated_Should_Fall_Back_To_Default_Formatting_When_Formatter_Returns_Null()
+    {
+        // Given
+        var console = new TestConsole();
+
+        // When
+        Exception ex = Record.Exception(() => console.MarkupInterpolated(new NullReturningFormatProvider(), $"Value: {42}"));
+
+        // Then
+        ex.ShouldBeNull();
+        console.Output.NormalizeLineEndings().ShouldBe("Value: 42");
+    }
+
+    [Fact]
+    public void MarkupInterpolated_Should_Escape_Nested_Formattable_Strings()
+    {
+        // Given
+        var console = new TestConsole().EmitAnsiSequences();
+        FormattableString inner = $"[red]{42}[/]";
+
+        // When
+        Exception ex = Record.Exception(() => console.MarkupInterpolated($"Value: {inner}"));
+
+        // Then
+        ex.ShouldBeNull();
+        console.Output.ShouldBe("Value: \u001b[38;5;9m42\u001b[0m");
+    }
+
+    private sealed class NullReturningFormatProvider : IFormatProvider, ICustomFormatter
+    {
+        public object? GetFormat(Type? formatType)
+        {
+            return formatType == typeof(ICustomFormatter) ? this : null;
+        }
+
+        public string Format(string? format, object? arg, IFormatProvider? formatProvider)
+        {
+            return null!;
+        }
+    }
+
     private sealed class BracketFormattable : IFormattable
     {
         public string ToString(string? format, IFormatProvider? formatProvider)
