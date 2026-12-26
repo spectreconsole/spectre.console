@@ -114,6 +114,21 @@ public sealed class AnsiMarkupTests
         }
 
         [Fact]
+        public void Should_Highlight_Matched_Text_Ignoring_Case()
+        {
+            // Given
+            var value = "Sample text with Test word";
+            var searchText = "test";
+            var highlightStyle = _highlightStyle;
+
+            // When
+            var result = AnsiMarkup.Highlight(value, searchText, highlightStyle);
+
+            // Then
+            result.ShouldBe("Sample text with [bold on yellow]Test[/] word");
+        }
+
+        [Fact]
         public void Should_Match_Text_Across_Tokens()
         {
             // Given
