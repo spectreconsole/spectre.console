@@ -101,19 +101,23 @@ internal sealed class ListPromptState<T>
                     break;
 
                 case ConsoleKey.PageUp:
-                    index = Math.Max(currentSelectableIndex - PageSize, 0);
-                    if (index < _selectableIndexes.Count)
+                    if (_selectableIndexes.Count > 0)
                     {
-                        index = _selectableIndexes[index];
+                        var position = WrapAround
+                            ? ((_selectableIndexes.Count + ((currentSelectableIndex - PageSize) % _selectableIndexes.Count)) % _selectableIndexes.Count)
+                            : Math.Max(currentSelectableIndex - PageSize, 0);
+                        index = _selectableIndexes[position];
                     }
 
                     break;
 
                 case ConsoleKey.PageDown:
-                    index = Math.Min(currentSelectableIndex + PageSize, _selectableIndexes.Count - 1);
-                    if (index < _selectableIndexes.Count)
+                    if (_selectableIndexes.Count > 0)
                     {
-                        index = _selectableIndexes[index];
+                        var position = WrapAround
+                            ? (currentSelectableIndex + PageSize) % _selectableIndexes.Count
+                            : Math.Min(currentSelectableIndex + PageSize, _selectableIndexes.Count - 1);
+                        index = _selectableIndexes[position];
                     }
 
                     break;
