@@ -1357,4 +1357,244 @@ public sealed class TableTests
             console.Output.ShouldNotBeNullOrEmpty();
         });
     }
+
+    [Fact]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/940")]
+    public void Should_Not_Reserve_Space_For_Border_Edges_Without_Width()
+    {
+        // Given
+        var console = new TestConsole();
+        var table = new Table()
+            .NoBorder()
+            .AddColumns(
+                new TableColumn(
+                    new Table()
+                        .Border(new MergedTableBorder(false, true))
+                        .AddColumn("ABC")
+                        .AddRow("123")).Padding(0, 0),
+                new TableColumn(
+                    new Table()
+                        .Border(new MergedTableBorder(true, true))
+                        .AddColumn("DEF")
+                        .AddRow("456")).Padding(0, 0),
+                new TableColumn(
+                    new Table()
+                        .Border(new MergedTableBorder(true, false))
+                        .AddColumn("GHI")
+                        .AddRow("789")).Padding(0, 0));
+
+        // When
+        console.Write(table);
+
+        // Then
+        console.Lines.Select(line => line.TrimEnd()).ShouldBe(
+        [
+            "┌─────┬─────┬─────┐",
+            "│ ABC │ DEF │ GHI │",
+            "├─────┼─────┼─────┤",
+            "│ 123 │ 456 │ 789 │",
+            "└─────┴─────┴─────┘",
+        ]);
+    }
+
+    [Theory]
+    [InlineData("", "│")]
+    [InlineData("│", "")]
+    [InlineData("", "")]
+    [InlineData("［", "］")]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/940")]
+    public void Should_Fill_Explicit_Width_Regardless_Of_Edge_Width(string left, string right)
+    {
+        // Given
+        var console = new TestConsole();
+        var border = new EdgeTableBorder(part =>
+            part.ToString().EndsWith("Left") ? left : part.ToString().EndsWith("Right") ? right : "─");
+        var table = new Table().Border(border).Width(12).ShowRowSeparators();
+        table.AddColumn("A", column => column.Footer("F")).AddRow("1").AddRow("2");
+
+        // When
+        console.Write(table);
+
+        // Then
+        console.Lines.ShouldAllBe(line => line.GetCellWidth() == 12);
+    }
+
+    [Theory]
+    [InlineData(TableBorderPart.HeaderTopLeft)]
+    [InlineData(TableBorderPart.HeaderTopRight)]
+    [InlineData(TableBorderPart.HeaderLeft)]
+    [InlineData(TableBorderPart.HeaderRight)]
+    [InlineData(TableBorderPart.HeaderBottomLeft)]
+    [InlineData(TableBorderPart.HeaderBottomRight)]
+    [InlineData(TableBorderPart.CellLeft)]
+    [InlineData(TableBorderPart.CellRight)]
+    [InlineData(TableBorderPart.RowLeft)]
+    [InlineData(TableBorderPart.RowRight)]
+    [InlineData(TableBorderPart.FooterTopLeft)]
+    [InlineData(TableBorderPart.FooterTopRight)]
+    [InlineData(TableBorderPart.FooterBottomLeft)]
+    [InlineData(TableBorderPart.FooterBottomRight)]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/940")]
+    public void Should_Reserve_Space_For_The_Widest_Border_Edge(TableBorderPart widest)
+    {
+        // Given
+        var console = new TestConsole();
+        var border = new EdgeTableBorder(part =>
+            part == widest ? "+" : GetEdge(part, string.Empty));
+        var table = new Table().Border(border).Width(12).ShowRowSeparators();
+        table.AddColumn("A", column => column.Footer("F")).AddRow("1").AddRow("2");
+
+        // When
+        console.Write(table);
+
+        // Then
+        console.Lines.Max(line => line.Length).ShouldBe(12);
+    }
+
+    [Fact]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/940")]
+    public void Should_Reserve_Space_For_The_Row_With_The_Widest_Border_Edges()
+    {
+        // Given
+        var console = new TestConsole();
+        var border = new EdgeTableBorder(part => part switch
+        {
+            TableBorderPart.HeaderTopLeft or TableBorderPart.FooterBottomRight => "+++",
+            _ => GetEdge(part, string.Empty),
+        });
+        var table = new Table().Border(border).Width(12).AddColumn("A").AddRow("1");
+
+        // When
+        console.Write(table);
+
+        // Then
+        console.Lines.Max(line => line.Length).ShouldBe(12);
+    }
+
+    [Fact]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/940")]
+    public void Should_Not_Measure_Header_And_Footer_Edges_That_Are_Not_Drawn()
+    {
+        // Given
+        var console = new TestConsole();
+        var border = new EdgeTableBorder(part => part switch
+        {
+            TableBorderPart.HeaderLeft or TableBorderPart.HeaderRight or
+            TableBorderPart.HeaderBottomLeft or TableBorderPart.HeaderBottomRight or
+            TableBorderPart.RowLeft or TableBorderPart.RowRight or
+            TableBorderPart.FooterTopLeft or TableBorderPart.FooterTopRight => throw new NotSupportedException(),
+            _ => GetEdge(part, string.Empty),
+        });
+        var table = new Table().Border(border).Width(12).HideHeaders().HideFooters();
+        table.AddColumn("A", column => column.Footer("F")).AddRow("1").AddRow("2");
+
+        // When
+        console.Write(table);
+
+        // Then
+        console.Lines.ShouldAllBe(line => line.Length == 12);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/940")]
+    public void Should_Not_Measure_Row_Edges_That_Are_Not_Drawn(int rowCount)
+    {
+        // Given
+        var console = new TestConsole();
+        var border = new EdgeTableBorder(part => part switch
+        {
+            TableBorderPart.RowLeft or TableBorderPart.RowRight => throw new NotSupportedException(),
+            TableBorderPart.HeaderBottomLeft or TableBorderPart.HeaderBottomRight or
+            TableBorderPart.CellLeft or TableBorderPart.CellRight when rowCount == 0 => throw new NotSupportedException(),
+            _ => GetEdge(part, string.Empty),
+        });
+        var table = new Table().Border(border).Width(12).ShowRowSeparators().AddColumn("A");
+        for (var i = 0; i < rowCount; i++)
+        {
+            table.AddRow("1");
+        }
+
+        // When
+        console.Write(table);
+
+        // Then
+        console.Lines.ShouldAllBe(line => line.Length == 12);
+    }
+
+    [Fact]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/940")]
+    public void Should_Reserve_Space_For_Border_Edges_When_Border_Does_Not_Use_Padding()
+    {
+        // Given
+        var console = new TestConsole();
+        var border = new EdgeTableBorder(part => GetEdge(part, "│"), usePadding: false);
+        var table = new Table().Border(border).Width(12);
+        table.AddColumn("A", column => column.Padding(0, 0)).AddRow("1");
+
+        // When
+        console.Write(table);
+
+        // Then
+        console.Lines.ShouldAllBe(line => line.Length == 12);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/940")]
+    public void Should_Measure_Edges_Of_The_Border_That_Is_Drawn_When_Unicode_Is_Not_Supported(bool useSafeBorder)
+    {
+        // Given
+        var console = new TestConsole().SupportsUnicode(false);
+        var safeBorder = new EdgeTableBorder(part => GetEdge(part, string.Empty));
+        var border = new EdgeTableBorder(part => GetEdge(part, "││"), safeBorder);
+        var table = new Table().Border(border).Width(12);
+        table.UseSafeBorder = useSafeBorder;
+        table.AddColumn("A").AddRow("1");
+
+        // When
+        console.Write(table);
+
+        // Then
+        console.Lines.ShouldAllBe(line => line.Length == 12);
+    }
+
+    private static string GetEdge(TableBorderPart part, string edge)
+    {
+        var name = part.ToString();
+        return name.EndsWith("Left") || name.EndsWith("Right") ? edge : "─";
+    }
+
+    private sealed class EdgeTableBorder(
+        Func<TableBorderPart, string> getPart,
+        TableBorder? safeBorder = null,
+        bool usePadding = true) : TableBorder
+    {
+        public override TableBorder? SafeBorder => safeBorder;
+
+        public override bool UsePadding => usePadding;
+
+        public override string GetPart(TableBorderPart part) => getPart(part);
+    }
+
+    private sealed class MergedTableBorder(bool mergeLeft, bool mergeRight) : TableBorder
+    {
+        public override string GetPart(TableBorderPart part)
+        {
+            return part switch
+            {
+                TableBorderPart.HeaderTopLeft => mergeLeft ? string.Empty : "┌",
+                TableBorderPart.HeaderTopRight => mergeRight ? "┬" : "┐",
+                TableBorderPart.HeaderBottomLeft => mergeLeft ? string.Empty : "├",
+                TableBorderPart.HeaderBottomRight => mergeRight ? "┼" : "┤",
+                TableBorderPart.FooterBottomLeft => mergeLeft ? string.Empty : "└",
+                TableBorderPart.FooterBottomRight => mergeRight ? "┴" : "┘",
+                TableBorderPart.HeaderLeft or TableBorderPart.CellLeft => mergeLeft ? string.Empty : "│",
+                TableBorderPart.HeaderRight or TableBorderPart.CellRight => "│",
+                _ => "─",
+            };
+        }
+    }
 }

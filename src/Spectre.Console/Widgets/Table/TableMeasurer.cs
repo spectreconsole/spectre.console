@@ -2,18 +2,20 @@ namespace Spectre.Console;
 
 internal sealed class TableMeasurer : TableAccessor
 {
-    private const int EdgeCount = 2;
-
+    private readonly Table _table;
     private readonly int? _explicitWidth;
     private readonly TableBorder _border;
+    private readonly bool _showBorder;
     private readonly bool _padRightCell;
     private readonly bool _isGrid;
 
     public TableMeasurer(Table table, RenderOptions options)
         : base(table, options)
     {
+        _table = table;
         _explicitWidth = table.Width;
-        _border = table.Border;
+        _showBorder = table.Border.Visible;
+        _border = table.Border.GetSafeBorder(_showBorder && !options.Unicode && table.UseSafeBorder);
         _padRightCell = table.PadRightCell;
         _isGrid = table.IsGrid;
     }
@@ -36,10 +38,10 @@ internal sealed class TableMeasurer : TableAccessor
     /// <returns>The width of everything that's not a cell.</returns>
     public int GetNonColumnWidth()
     {
-        var hideBorder = !_border.Visible;
+        var hideBorder = !_showBorder;
         var usePadding = _border.UsePadding;
         var separators = hideBorder ? 0 : Columns.Count - 1;
-        var edges = hideBorder || !usePadding ? 0 : EdgeCount;
+        var edges = hideBorder ? 0 : GetEdgeWidth();
         var padding = !usePadding ? 0 : Columns.Select(x => x.Padding?.GetWidth() ?? 0).Sum();
 
         if (usePadding && !_padRightCell)
@@ -48,6 +50,50 @@ internal sealed class TableMeasurer : TableAccessor
         }
 
         return separators + edges + padding;
+    }
+
+    /// <summary>
+    /// Gets the combined width of the left and right edges.
+    /// Custom borders may use edges of any width, including zero,
+    /// so reserve enough space for the row with the widest edges.
+    /// </summary>
+    /// <returns>The combined width of the left and right edges.</returns>
+    private int GetEdgeWidth()
+    {
+        var hasFooters = _table.ShowFooters && Columns.Any(column => column.Footer != null);
+
+        var edges = new List<(TableBorderPart Left, TableBorderPart Right)>
+        {
+            (TableBorderPart.HeaderTopLeft, TableBorderPart.HeaderTopRight),
+            (TableBorderPart.FooterBottomLeft, TableBorderPart.FooterBottomRight),
+        };
+
+        if (_table.ShowHeaders)
+        {
+            edges.Add((TableBorderPart.HeaderLeft, TableBorderPart.HeaderRight));
+
+            if (Rows.Count > 0)
+            {
+                edges.Add((TableBorderPart.HeaderBottomLeft, TableBorderPart.HeaderBottomRight));
+            }
+        }
+
+        if (Rows.Count > 0 || hasFooters)
+        {
+            edges.Add((TableBorderPart.CellLeft, TableBorderPart.CellRight));
+        }
+
+        if (Rows.Count > 1 && _table.ShowRowSeparators && _border.SupportsRowSeparator)
+        {
+            edges.Add((TableBorderPart.RowLeft, TableBorderPart.RowRight));
+        }
+
+        if (hasFooters)
+        {
+            edges.Add((TableBorderPart.FooterTopLeft, TableBorderPart.FooterTopRight));
+        }
+
+        return edges.Max(edge => _border.GetPart(edge.Left).GetCellWidth() + _border.GetPart(edge.Right).GetCellWidth());
     }
 
     /// <summary>
@@ -243,12 +289,12 @@ internal sealed class TableMeasurer : TableAccessor
             var colIndex = startColumnIndex + i;
             if (colIndex < Columns.Count)
             {
-                if (_border.Visible)
+                if (_showBorder)
                 {
                     extraWidth += 1;
                 }
 
-                if ((_border.Visible && _border.UsePadding) || _isGrid)
+                if ((_showBorder && _border.UsePadding) || _isGrid)
                 {
                     extraWidth += Columns[colIndex].Padding.GetLeftSafe();
                     extraWidth += Columns[colIndex].Padding.GetRightSafe();
