@@ -60,6 +60,23 @@ public sealed class JsonText : JustInTimeRenderable
     public string Indentation { get; set; } = "   ";
 
     /// <summary>
+    /// Gets or sets a value indicating whether lines that are longer
+    /// than the available width should be kept on a single line.
+    /// Defaults to <c>false</c>.
+    /// </summary>
+    /// <remarks>
+    /// Wrapping adds line breaks inside long strings, which makes the output invalid JSON.
+    /// Use this when writing JSON directly to the console, for example when the output
+    /// is redirected to a file. It is not meant for JSON inside other widgets,
+    /// such as panels and tables, or in live displays.
+    /// </remarks>
+    public bool NoWrap
+    {
+        get;
+        set => MarkAsDirty(() => field = value);
+    }
+
+    /// <summary>
     /// Gets or sets the JSON parser.
     /// </summary>
     public IJsonParser? Parser
@@ -101,7 +118,23 @@ public sealed class JsonText : JustInTimeRenderable
             }, Indentation);
 
         _syntax.Accept(JsonBuilder.Shared, context);
-        return context.Paragraph;
+        return NoWrap ? new NoWrapRenderable(context.Paragraph) : context.Paragraph;
+    }
+
+    private sealed class NoWrapRenderable(IRenderable inner) : Renderable
+    {
+        protected override Measurement Measure(RenderOptions options, int maxWidth)
+        {
+            return inner.Measure(options, maxWidth);
+        }
+
+        protected override IEnumerable<Segment> Render(RenderOptions options, int maxWidth)
+        {
+            // Use the width of the longest line instead of an unlimited width,
+            // since justified text is padded to the width.
+            var width = inner.Measure(options, int.MaxValue).Max;
+            return inner.Render(options, Math.Max(width, maxWidth));
+        }
     }
 }
 
@@ -373,6 +406,20 @@ public static class JsonTextExtensions
         ArgumentNullException.ThrowIfNull(text);
 
         text.Indentation = indentation;
+        return text;
+    }
+
+    /// <summary>
+    /// Keeps long lines on a single line instead of wrapping them.
+    /// Use this when writing JSON directly to the console.
+    /// </summary>
+    /// <param name="text">The JSON text instance.</param>
+    /// <returns>The same instance so that multiple calls can be chained.</returns>
+    public static JsonText NoWrap(this JsonText text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+
+        text.NoWrap = true;
         return text;
     }
 }
