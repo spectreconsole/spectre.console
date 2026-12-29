@@ -214,8 +214,8 @@ public sealed class ProgressTask : IProgress<double>
 
     private void Update(
         string? description = null,
-        double? incrementMaxValue = null,
         double? maxValue = null,
+        double? incrementMaxValue = null,
         double? increment = null,
         double? value = null)
     {
@@ -236,7 +236,7 @@ public sealed class ProgressTask : IProgress<double>
 
             if (incrementMaxValue != null)
             {
-                _maxValue += incrementMaxValue.Value;
+                maxValue = _maxValue + incrementMaxValue.Value;
             }
 
             if (maxValue != null)
@@ -428,20 +428,6 @@ public static class ProgressTaskExtensions
         ArgumentNullException.ThrowIfNull(task);
 
         task.MaxValue = value;
-        return task;
-    }
-
-    /// <summary>
-    /// Increments the max value of the task.
-    /// </summary>
-    /// <param name="task">The task.</param>
-    /// <param name="value">The amount to increment the max value by.</param>
-    /// <returns>The same instance so that multiple calls can be chained.</returns>
-    public static ProgressTask IncrementMaxValue(this ProgressTask task, double value)
-    {
-        ArgumentNullException.ThrowIfNull(task);
-
-        task.IncrementMaxValue(value);
         return task;
     }
 
