@@ -33,6 +33,11 @@ public sealed class MultiSelectionPrompt<T> : IPrompt<List<T>>, IListPromptStrat
     public Style? HighlightStyle { get; set; }
 
     /// <summary>
+    /// Gets or sets the style of a disabled choice.
+    /// </summary>
+    public Style? DisabledStyle { get; set; }
+
+    /// <summary>
     /// Gets or sets the converter to get the display string for a choice. By default
     /// the corresponding <see cref="TypeConverter"/> is used.
     /// </summary>
@@ -129,13 +134,13 @@ public sealed class MultiSelectionPrompt<T> : IPrompt<List<T>>, IListPromptStrat
         if (Mode == SelectionMode.Leaf)
         {
             return result.Items
-                .Where(x => x.IsSelected && x.Children.Count == 0)
+                .Where(x => x.IsSelected && !x.IsDisabled && x.Children.Count == 0)
                 .Select(x => x.Data)
                 .ToList();
         }
 
         return result.Items
-            .Where(x => x.IsSelected)
+            .Where(x => x.IsSelected && !x.IsDisabled)
             .Select(x => x.Data)
             .ToList();
     }
@@ -185,7 +190,7 @@ public sealed class MultiSelectionPrompt<T> : IPrompt<List<T>>, IListPromptStrat
 
         if (key.Key == ConsoleKey.Enter)
         {
-            if (Required && state.Items.None(x => x.IsSelected))
+            if (Required && state.Items.None(x => x.IsSelected && !x.IsDisabled))
             {
                 // Selection not permitted
                 return ListPromptInputResult.None;
@@ -198,6 +203,11 @@ public sealed class MultiSelectionPrompt<T> : IPrompt<List<T>>, IListPromptStrat
         if (key.Key == ConsoleKey.Spacebar || key.Key == ConsoleKey.Packet)
         {
             var current = state.Items[state.Index];
+            if (current.IsDisabled || (Mode == SelectionMode.Leaf && current.Traverse(includeSelf: true).All(x => x.IsGroup || x.IsDisabled)))
+            {
+                return ListPromptInputResult.None;
+            }
+
             var select = !current.IsSelected;
 
             if (Mode == SelectionMode.Leaf)
@@ -205,7 +215,10 @@ public sealed class MultiSelectionPrompt<T> : IPrompt<List<T>>, IListPromptStrat
                 // Select the node and all its children
                 foreach (var item in current.Traverse(includeSelf: true))
                 {
-                    item.IsSelected = select;
+                    if (!item.IsDisabled)
+                    {
+                        item.IsSelected = select;
+                    }
                 }
 
                 // Visit every parent and evaluate if its selection
@@ -213,7 +226,8 @@ public sealed class MultiSelectionPrompt<T> : IPrompt<List<T>>, IListPromptStrat
                 var parent = current.Parent;
                 while (parent != null)
                 {
-                    parent.IsSelected = parent.Traverse(includeSelf: false).All(x => x.IsSelected);
+                    var enabledChildren = parent.Traverse(includeSelf: false).Where(x => !x.IsDisabled).ToList();
+                    parent.IsSelected = enabledChildren.Count > 0 && enabledChildren.All(x => x.IsSelected);
                     parent = parent.Parent;
                 }
             }
@@ -262,6 +276,7 @@ public sealed class MultiSelectionPrompt<T> : IPrompt<List<T>>, IListPromptStrat
     {
         var list = new List<IRenderable>();
         var highlightStyle = HighlightStyle ?? Color.Blue;
+        var disabledStyle = DisabledStyle ?? Color.Grey;
 
         if (Title != null)
         {
@@ -279,7 +294,7 @@ public sealed class MultiSelectionPrompt<T> : IPrompt<List<T>>, IListPromptStrat
         foreach (var item in items)
         {
             var current = item.Index == cursorIndex;
-            var style = current ? highlightStyle : Style.Plain;
+            var style = item.Node.IsDisabled ? disabledStyle : current ? highlightStyle : Style.Plain;
 
             var indent = new string(' ', item.Node.Depth * 2);
             var prompt = item.Index == cursorIndex ? ListPromptConstants.Arrow : new string(' ', ListPromptConstants.Arrow.Length);

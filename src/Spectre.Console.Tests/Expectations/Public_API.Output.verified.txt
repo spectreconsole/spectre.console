@@ -2441,6 +2441,7 @@
         public System.Func<System.Collections.Generic.List<T>>? CancelResult { get; set; }
         public System.Func<T, string>? Converter { get; set; }
         public T DefaultValue { get; set; }
+        public Spectre.Console.Style? DisabledStyle { get; set; }
         public Spectre.Console.Style? HighlightStyle { get; set; }
         public string? InstructionsText { get; set; }
         public Spectre.Console.SelectionMode Mode { get; set; }
@@ -2781,6 +2782,11 @@
     {
         public static Spectre.Console.Rule RuleStyle(this Spectre.Console.Rule rule, Spectre.Console.Style style) { }
         public static Spectre.Console.Rule RuleTitle(this Spectre.Console.Rule rule, string title) { }
+    }
+    public static class SelectionItemExtensions
+    {
+        public static Spectre.Console.ISelectionItem<T> Disable<T>(this Spectre.Console.ISelectionItem<T> item)
+            where T :  notnull { }
     }
     public enum SelectionMode
     {

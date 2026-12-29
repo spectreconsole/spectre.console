@@ -2,11 +2,11 @@ namespace Spectre.Console.Tests.Unit;
 
 public sealed class ListPromptStateTests
 {
-    private ListPromptState<string> CreateListPromptState(int count, int pageSize, bool shouldWrap, bool searchEnabled, int initialIndex = 0)
+    private ListPromptState<string> CreateListPromptState(int count, int pageSize, bool shouldWrap, bool searchEnabled, int initialIndex = 0, SelectionMode mode = SelectionMode.Independent)
         => new(
             Enumerable.Range(0, count).Select(i => new ListPromptItem<string>(i.ToString())).ToList(),
             text => text,
-            pageSize, shouldWrap, SelectionMode.Independent, true, searchEnabled, initialIndex);
+            pageSize, shouldWrap, mode, true, searchEnabled, initialIndex);
 
     [Theory]
     [InlineData(0)]
@@ -148,6 +148,35 @@ public sealed class ListPromptStateTests
 
         // Then
         state.Index.ShouldBe(8);
+    }
+
+    [Fact]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/2180")]
+    public void Should_Not_Wrap_Page_Up_In_Leaf_Mode()
+    {
+        // Given
+        var state = CreateListPromptState(10, 3, true, false, mode: SelectionMode.Leaf);
+
+        // When
+        state.Update(ConsoleKey.PageUp.ToConsoleKeyInfo());
+
+        // Then
+        state.Index.ShouldBe(0);
+    }
+
+    [Fact]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/2180")]
+    public void Should_Not_Wrap_Page_Down_In_Leaf_Mode()
+    {
+        // Given
+        var state = CreateListPromptState(10, 3, true, false, mode: SelectionMode.Leaf);
+        state.Update(ConsoleKey.End.ToConsoleKeyInfo());
+
+        // When
+        state.Update(ConsoleKey.PageDown.ToConsoleKeyInfo());
+
+        // Then
+        state.Index.ShouldBe(9);
     }
 
     [Fact]
