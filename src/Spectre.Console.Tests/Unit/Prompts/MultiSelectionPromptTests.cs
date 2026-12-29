@@ -674,7 +674,7 @@ public sealed class MultiSelectionPromptTests
         console.Profile.Capabilities.Interactive = true;
         console.Input.PushKey(ConsoleKey.Enter);
 
-        var prompt = new MultiSelectionPrompt<string>().Title("Select");
+        var prompt = new MultiSelectionPrompt<string>().Title("Select").NotRequired();
         var group = prompt.AddChoice("Group");
         group.AddChild("First");
         group.AddChild("Second");
