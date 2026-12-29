@@ -640,6 +640,59 @@ public sealed class MultiSelectionPromptTests
 
     [Fact]
     [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/2180")]
+    public void Should_Ignore_Space_On_Group_With_All_Children_Disabled()
+    {
+        // Given
+        var console = new TestConsole();
+        console.Profile.Capabilities.Interactive = true;
+        console.Input.PushKey(ConsoleKey.Spacebar);
+        console.Input.PushKey(ConsoleKey.DownArrow);
+        console.Input.PushKey(ConsoleKey.DownArrow);
+        console.Input.PushKey(ConsoleKey.DownArrow);
+        console.Input.PushKey(ConsoleKey.Spacebar);
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        var prompt = new MultiSelectionPrompt<string>().Title("Select").Required();
+        var group = prompt.AddChoice("Group");
+        group.AddChild("First").Disable();
+        group.AddChild("Second").Disable();
+        prompt.AddChoice("Third");
+
+        // When
+        var selection = prompt.Show(console);
+
+        // Then
+        selection.ShouldBe(["Third"]);
+    }
+
+    [Fact]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/2180")]
+    public void Should_Clear_Selected_Children_When_Group_Is_Disabled()
+    {
+        // Given
+        var console = new TestConsole();
+        console.Profile.Capabilities.Interactive = true;
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        var prompt = new MultiSelectionPrompt<string>().Title("Select");
+        var group = prompt.AddChoice("Group");
+        group.AddChild("First");
+        group.AddChild("Second");
+        prompt.AddChoice("Third");
+        prompt.Select("First");
+        group.Disable();
+
+        // When
+        var selection = prompt.Show(console);
+
+        // Then
+        selection.ShouldBeEmpty();
+        console.Output.ShouldContain("[ ] First");
+        console.Output.ShouldNotContain("[X] First");
+    }
+
+    [Fact]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/2180")]
     public void Should_Throw_When_All_Choices_Are_Disabled()
     {
         // Given

@@ -103,7 +103,7 @@ internal sealed class ListPromptState<T>
                 case ConsoleKey.PageUp:
                     if (_selectableIndexes.Count > 0)
                     {
-                        var position = WrapAround
+                        var position = WrapAround && Mode == SelectionMode.Independent
                             ? ((_selectableIndexes.Count + ((currentSelectableIndex - PageSize) % _selectableIndexes.Count)) % _selectableIndexes.Count)
                             : Math.Max(currentSelectableIndex - PageSize, 0);
                         index = _selectableIndexes[position];
@@ -114,7 +114,7 @@ internal sealed class ListPromptState<T>
                 case ConsoleKey.PageDown:
                     if (_selectableIndexes.Count > 0)
                     {
-                        var position = WrapAround
+                        var position = WrapAround && Mode == SelectionMode.Independent
                             ? (currentSelectableIndex + PageSize) % _selectableIndexes.Count
                             : Math.Min(currentSelectableIndex + PageSize, _selectableIndexes.Count - 1);
                         index = _selectableIndexes[position];

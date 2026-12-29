@@ -203,7 +203,7 @@ public sealed class MultiSelectionPrompt<T> : IPrompt<List<T>>, IListPromptStrat
         if (key.Key == ConsoleKey.Spacebar || key.Key == ConsoleKey.Packet)
         {
             var current = state.Items[state.Index];
-            if (current.IsDisabled)
+            if (current.IsDisabled || (Mode == SelectionMode.Leaf && current.Traverse(includeSelf: true).All(x => x.IsGroup || x.IsDisabled)))
             {
                 return ListPromptInputResult.None;
             }

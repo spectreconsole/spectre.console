@@ -20,7 +20,10 @@ public static class SelectionItemExtensions
         if (item is ListPromptItem<T> node)
         {
             node.IsDisabled = true;
-            node.IsSelected = false;
+            foreach (var child in node.Traverse(includeSelf: true))
+            {
+                child.IsSelected = false;
+            }
         }
 
         return item;
