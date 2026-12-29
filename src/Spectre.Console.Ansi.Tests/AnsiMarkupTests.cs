@@ -20,6 +20,30 @@ public sealed class AnsiMarkupTests
                 .Message.ShouldBe(expected);
         }
 
+        [Theory]
+        [InlineData("[link=C:\\Foo Bar\\Baz.mp4]Watch the video[/]", "Could not find color or style 'Bar\\Baz.mp4'. If the link contains spaces, replace them with %20.")]
+        [InlineData("[LINK=https://a.b blod]Text[/]", "Could not find color or style 'blod'. If the link contains spaces, replace them with %20.")]
+        public void Should_Suggest_Encoding_Spaces_When_Link_Target_Cannot_Be_Parsed(string markup, string expected)
+        {
+            // Given, When
+            var result = Record.Exception(() => AnsiMarkup.Parse(markup));
+
+            // Then
+            result.ShouldBeOfType<InvalidOperationException>()
+                .Message.ShouldBe(expected);
+        }
+
+        [Fact]
+        public void Should_Not_Append_Link_Hint_When_Tag_Does_Not_Contain_Link()
+        {
+            // Given, When
+            var result = Record.Exception(() => AnsiMarkup.Parse("[bold nope]Hello[/]"));
+
+            // Then
+            result.ShouldBeOfType<InvalidOperationException>()
+                .Message.ShouldBe("Could not find color or style 'nope'.");
+        }
+
         [Fact]
         public void Should_Throw_If_Tags_Are_Unbalanced()
         {
