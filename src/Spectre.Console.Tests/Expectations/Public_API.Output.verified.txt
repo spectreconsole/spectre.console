@@ -2682,6 +2682,7 @@
         public object? Tag { get; set; }
         public double Value { get; set; }
         public void Increment(double value) { }
+        public void IncrementMaxValue(double value) { }
         public void StartTask() { }
         public void StopTask() { }
     }

@@ -192,6 +192,15 @@ public sealed class ProgressTask : IProgress<double>
     }
 
     /// <summary>
+    /// Increments the task's max value in a thread-safe manner.
+    /// </summary>
+    /// <param name="value">The value to increment the max value with.</param>
+    public void IncrementMaxValue(double value)
+    {
+        Update(incrementMaxValue: value);
+    }
+
+    /// <summary>
     /// Gets or sets the maximum age of samples kept for calculating speed and estimated time remaining.
     /// Samples older than this value are discarded to more accurately reflect the current speed.
     /// </summary>
@@ -206,6 +215,7 @@ public sealed class ProgressTask : IProgress<double>
     private void Update(
         string? description = null,
         double? maxValue = null,
+        double? incrementMaxValue = null,
         double? increment = null,
         double? value = null)
     {
@@ -222,6 +232,11 @@ public sealed class ProgressTask : IProgress<double>
                 }
 
                 _description = description;
+            }
+
+            if (incrementMaxValue != null)
+            {
+                maxValue = _maxValue + incrementMaxValue.Value;
             }
 
             if (maxValue != null)

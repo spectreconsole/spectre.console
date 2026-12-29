@@ -993,4 +993,45 @@ public sealed class ProgressTests
         // Then
         result.ShouldBeFalse();
     }
+
+    [Fact]
+    public void Should_Increment_Max_Value()
+    {
+        // Given
+        var task = new ProgressTask(1, "Test", 100);
+
+        // When
+        task.IncrementMaxValue(50);
+
+        // Then
+        task.MaxValue.ShouldBe(150);
+    }
+
+    [Fact]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/1893")]
+    public void Should_Not_Lose_Updates_When_Incrementing_Max_Value_In_Parallel()
+    {
+        // Given
+        var task = new ProgressTask(1, "Test", 0);
+
+        // When
+        Parallel.For(0, 1000, _ => task.IncrementMaxValue(1));
+
+        // Then
+        task.MaxValue.ShouldBe(1000);
+    }
+
+    [Fact]
+    public void Incrementing_Max_Value_Below_Zero_Should_Throw()
+    {
+        // Given
+        var task = new ProgressTask(1, "Test", 100);
+
+        // When
+        var result = Record.Exception(() => task.IncrementMaxValue(-101));
+
+        // Then
+        result.ShouldBeOfType<ArgumentOutOfRangeException>();
+        task.MaxValue.ShouldBe(100);
+    }
 }
