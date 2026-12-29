@@ -1145,6 +1145,29 @@ public sealed class AnsiParserTests
         result[1].ShouldBeOfType<AnsiToken.Print>().And(p => p.Codepoint.ShouldBe('a'));
     }
 
+    [Theory]
+    [InlineData('[')]
+    [InlineData(']')]
+    [InlineData('P')]
+    [InlineData('_')]
+    [InlineData('O')]
+    public void Should_Report_Alt_Introducer_Before_Another_Key_In_Input_Mode(char introducer)
+    {
+        // Given, When
+        var result = AnsiParserFixture.ParseInput($"\e{introducer}\e{introducer}\r\e{introducer}åb");
+
+        // Then
+        result.ShouldBe(
+        [
+            new AnsiToken.Esc([], introducer),
+            new AnsiToken.Esc([], introducer),
+            new AnsiToken.Execute('\r'),
+            new AnsiToken.Esc([], introducer),
+            new AnsiToken.Print('å'),
+            new AnsiToken.Print('b'),
+        ]);
+    }
+
     [Fact]
     public void Should_Keep_Partial_Csi_On_Flush_In_Input_Mode()
     {

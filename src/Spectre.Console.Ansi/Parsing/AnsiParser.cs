@@ -84,7 +84,13 @@ public sealed class AnsiParser
             _callback(new AnsiToken.Print(ReplacementCodepoint));
         }
 
-        // An introducer with nothing after it, such as ESC [, can be a key until more arrives
+        // An introducer with nothing after it, such as ESC [, can be a key until more arrives. No
+        // sequence continues with a control or a non-ASCII character, so then it was a key
+        if (_pendingIntroducer != '\0' && code is (< ' ' or > '~'))
+        {
+            EmitIntroducerKey();
+        }
+
         _pendingIntroducer = '\0';
 
         if (_mode == AnsiParserMode.Input && NextInput(code))
@@ -302,14 +308,10 @@ public sealed class AnsiParser
             AbandonEscape();
         }
 
-        if (_pendingIntroducer == '\0')
+        if (_pendingIntroducer != '\0')
         {
-            return;
+            EmitIntroducerKey();
         }
-
-        _currentState = AnsiParserState.Ground;
-        _callback(new AnsiToken.Esc(Intermediates: [], Final: _pendingIntroducer));
-        _pendingIntroducer = '\0';
     }
 
     /// <summary>
@@ -379,6 +381,15 @@ public sealed class AnsiParser
                     return false;
             }
         }
+    }
+
+    private void EmitIntroducerKey()
+    {
+        // The introducer was a key pressed with Alt, such as Alt+[, and starts no sequence
+        var introducer = _pendingIntroducer;
+        _pendingIntroducer = '\0';
+        _currentState = AnsiParserState.Ground;
+        _callback(new AnsiToken.Esc(Intermediates: [], Final: introducer));
     }
 
     private void CollectPaste(char code)
