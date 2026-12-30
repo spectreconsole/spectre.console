@@ -49,7 +49,6 @@ public abstract partial class TableBorder
 
         var (left, center, separator, right) = GetTableParts(part);
         var hasSpanContext = _spanSeparatorContext is { } spanContext
-            && ReferenceEquals(spanContext.Border, this)
             && spanContext.Part == part
             && !string.IsNullOrEmpty(separator)
             && (spanContext.AboveSeparators == null || spanContext.AboveSeparators.Count == widths.Count - 1)
@@ -113,7 +112,7 @@ public abstract partial class TableBorder
         }
 
         var previous = _spanSeparatorContext;
-        _spanSeparatorContext = new SpanSeparatorContext(this, part, aboveSeparators, belowSeparators);
+        _spanSeparatorContext = new SpanSeparatorContext(part, aboveSeparators, belowSeparators);
         try
         {
             return GetColumnRow(part, widths, columns);
@@ -126,18 +125,15 @@ public abstract partial class TableBorder
 
     private readonly struct SpanSeparatorContext
     {
-        public TableBorder Border { get; }
         public TablePart Part { get; }
         public IReadOnlyList<bool>? AboveSeparators { get; }
         public IReadOnlyList<bool>? BelowSeparators { get; }
 
         public SpanSeparatorContext(
-            TableBorder border,
             TablePart part,
             IReadOnlyList<bool>? aboveSeparators,
             IReadOnlyList<bool>? belowSeparators)
         {
-            Border = border;
             Part = part;
             AboveSeparators = aboveSeparators;
             BelowSeparators = belowSeparators;

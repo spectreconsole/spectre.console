@@ -532,6 +532,39 @@ public sealed class TableTests
         }
 
         [Fact]
+        [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/2297")]
+        public void Should_Preserve_Span_Junctions_When_Forwarding_GetColumnRow_To_Another_Border()
+        {
+            // Given
+            var console = new TestConsole().Width(50);
+            var table = new Table()
+                .Border(new ForwardingBorder())
+                .ShowRowSeparators()
+                .AddColumns("A", "B", "C")
+                .AddRow("1", "2", "3")
+                .AddRow(new TableCell("wide").Span(2), new TableCell("4"))
+                .AddRow("5", "6", "7");
+
+            // When
+            console.Write(table);
+
+            // Then
+            console.Output.NormalizeLineEndings().ShouldBe(
+                """
+                ┌───┬───┬───┐
+                │ A │ B │ C │
+                ├───┼───┼───┤
+                │ 1 │ 2 │ 3 │
+                ├───┴───┼───┤
+                │ wide  │ 4 │
+                ├───┬───┼───┤
+                │ 5 │ 6 │ 7 │
+                └───┴───┴───┘
+
+                """.NormalizeLineEndings());
+        }
+
+        [Fact]
         public void Should_Preserve_Markdown_And_Minimalist_Borders_With_Spanned_Cells()
         {
             // Given
@@ -598,6 +631,15 @@ public sealed class TableTests
 
             public override string GetColumnRow(TablePart part, IReadOnlyList<int> widths, IReadOnlyList<IColumn> columns)
                 => TableBorder.Square.GetColumnRow(part, [1], [columns[0]]);
+        }
+
+        private sealed class ForwardingBorder : TableBorder
+        {
+            public override string GetPart(TableBorderPart part)
+                => TableBorder.Square.GetPart(part);
+
+            public override string GetColumnRow(TablePart part, IReadOnlyList<int> widths, IReadOnlyList<IColumn> columns)
+                => TableBorder.Square.GetColumnRow(part, widths, columns);
         }
     }
 
