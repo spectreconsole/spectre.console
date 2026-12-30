@@ -5,8 +5,6 @@ namespace Spectre.Console;
 /// </summary>
 public sealed class Panel : Renderable, IHasBoxBorder, IHasBorder, IExpandable, IPaddable
 {
-    private const int EdgeWidth = 2;
-
     private readonly IRenderable _child;
 
     /// <inheritdoc/>
@@ -77,7 +75,8 @@ public sealed class Panel : Renderable, IHasBoxBorder, IHasBorder, IExpandable, 
 
     private Measurement Measure(RenderOptions options, int maxWidth, IRenderable child)
     {
-        var edgeWidth = (options.GetSafeBorder(this) is not NoBoxBorder) ? EdgeWidth : 0;
+        var border = options.GetSafeBorder(this);
+        var edgeWidth = border is not NoBoxBorder ? GetEdgeWidth(border) : 0;
         var childWidth = child.Measure(options, maxWidth - edgeWidth);
 
         if (Width != null)
@@ -99,7 +98,9 @@ public sealed class Panel : Renderable, IHasBoxBorder, IHasBorder, IExpandable, 
             var titleWidth = ((IRenderable)new Markup(title)).Measure(options, maxWidth).Max;
             if (titleWidth > 0)
             {
-                panelWidth = Math.Max(panelWidth, Math.Min(titleWidth + 4, maxWidth));
+                // The header needs the corners and one cell of the top border on each side
+                var headerWidth = titleWidth + GetTopEdgeWidth(border) + 2;
+                panelWidth = Math.Max(panelWidth, Math.Min(headerWidth, maxWidth));
             }
         }
 
@@ -115,7 +116,7 @@ public sealed class Panel : Renderable, IHasBoxBorder, IHasBorder, IExpandable, 
         var borderStyle = BorderStyle ?? Style.Plain;
 
         var showBorder = border is not NoBoxBorder;
-        var edgeWidth = showBorder ? EdgeWidth : 0;
+        var edgeWidth = showBorder ? GetSideEdgeWidth(border) : 0;
 
         var child = new Padder(_child, Padding);
         var width = Measure(options, maxWidth, child);
@@ -204,7 +205,7 @@ public sealed class Panel : Renderable, IHasBoxBorder, IHasBorder, IExpandable, 
         if (showBorder)
         {
             result.Add(new Segment(border.GetPart(BoxBorderPart.BottomLeft), borderStyle));
-            result.Add(new Segment(border.GetPart(BoxBorderPart.Bottom).Repeat(panelWidth - EdgeWidth), borderStyle));
+            result.Add(new Segment(border.GetPart(BoxBorderPart.Bottom).Repeat(panelWidth - GetBottomEdgeWidth(border)), borderStyle));
             result.Add(new Segment(border.GetPart(BoxBorderPart.BottomRight), borderStyle));
         }
 
@@ -237,11 +238,45 @@ public sealed class Panel : Renderable, IHasBoxBorder, IHasBorder, IExpandable, 
         result.Add(new Segment(border.GetPart(BoxBorderPart.TopLeft), borderStyle));
 
         // Top border (and header text if specified)
-        result.AddRange(((IRenderable)rule).Render(options, panelWidth - 2).Where(x => !x.IsLineBreak));
+        result.AddRange(((IRenderable)rule).Render(options, panelWidth - GetTopEdgeWidth(border)).Where(x => !x.IsLineBreak));
 
         // Top right border
         result.Add(new Segment(border.GetPart(BoxBorderPart.TopRight), borderStyle));
         result.Add(Segment.LineBreak);
+    }
+
+    /// <summary>
+    /// Gets the combined width of the left and right edges.
+    /// Custom borders may use edges of any width, including zero,
+    /// so reserve enough space for the line with the widest edges.
+    /// </summary>
+    /// <param name="border">The border to measure.</param>
+    /// <returns>The combined width of the left and right edges.</returns>
+    private static int GetEdgeWidth(BoxBorder border)
+    {
+        return Math.Max(
+            GetSideEdgeWidth(border),
+            Math.Max(GetTopEdgeWidth(border), GetBottomEdgeWidth(border)));
+    }
+
+    private static int GetTopEdgeWidth(BoxBorder border)
+    {
+        return GetEdgeWidth(border, BoxBorderPart.TopLeft, BoxBorderPart.TopRight);
+    }
+
+    private static int GetSideEdgeWidth(BoxBorder border)
+    {
+        return GetEdgeWidth(border, BoxBorderPart.Left, BoxBorderPart.Right);
+    }
+
+    private static int GetBottomEdgeWidth(BoxBorder border)
+    {
+        return GetEdgeWidth(border, BoxBorderPart.BottomLeft, BoxBorderPart.BottomRight);
+    }
+
+    private static int GetEdgeWidth(BoxBorder border, BoxBorderPart left, BoxBorderPart right)
+    {
+        return border.GetPart(left).GetCellWidth() + border.GetPart(right).GetCellWidth();
     }
 }
 
