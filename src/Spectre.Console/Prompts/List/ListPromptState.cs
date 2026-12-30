@@ -60,11 +60,19 @@ internal sealed class ListPromptState<T>
     public bool Update(ConsoleKeyInfo keyInfo)
     {
         var index = Index;
+
+        // With search enabled, J and K are search text rather than navigation keys.
+        // Navigation stays on the arrow keys, so a search that matches nothing no
+        // longer moves the selection. See #2296.
+        var navigationKey = SearchEnabled && (keyInfo.Key == ConsoleKey.J || keyInfo.Key == ConsoleKey.K)
+            ? ConsoleKey.NoName
+            : keyInfo.Key;
+
         if (SkipUnselectableItems)
         {
             Debug.Assert(_selectableIndexes != null, nameof(_selectableIndexes) + " != null");
             var currentSelectableIndex = _selectableIndexes.IndexOf(index);
-            switch (keyInfo.Key)
+            switch (navigationKey)
             {
                 case ConsoleKey.UpArrow:
                 case ConsoleKey.K:
@@ -125,7 +133,7 @@ internal sealed class ListPromptState<T>
         }
         else
         {
-            index = keyInfo.Key switch
+            index = navigationKey switch
             {
                 ConsoleKey.UpArrow or ConsoleKey.K => Index - 1,
                 ConsoleKey.DownArrow or ConsoleKey.J => Index + 1,

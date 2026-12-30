@@ -8,6 +8,13 @@ public sealed class ListPromptStateTests
             text => text,
             pageSize, shouldWrap, mode, true, searchEnabled, initialIndex);
 
+    private static ListPromptState<string> CreateListPromptStateFromItems(
+        IReadOnlyList<string> items, bool searchEnabled, int initialIndex = 0)
+        => new(
+            items.Select(item => new ListPromptItem<string>(item)).ToList(),
+            text => text,
+            10, false, SelectionMode.Independent, true, searchEnabled, initialIndex);
+
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
@@ -316,5 +323,87 @@ public sealed class ListPromptStateTests
         // Then
         moved.ShouldBeFalse();
         state.Index.ShouldBe(start);
+    }
+
+    [Theory]
+    [InlineData(ConsoleKey.J)]
+    [InlineData(ConsoleKey.K)]
+    public void Should_Treat_J_And_K_As_Search_Text_When_Search_Is_Enabled(ConsoleKey key)
+    {
+        // Given
+        var state = CreateListPromptStateFromItems(new[] { "alpha", "bravo", "charlie" }, searchEnabled: true, initialIndex: 1);
+
+        // When
+        state.Update(key.ToConsoleKeyInfo());
+
+        // Then
+        state.SearchText.ShouldBe(((char)key).ToString());
+        state.Index.ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData(ConsoleKey.J, 1)]
+    [InlineData(ConsoleKey.K, 2)]
+    public void Should_Jump_To_The_Match_Without_Also_Moving_The_Selection(ConsoleKey key, int expectedIndex)
+    {
+        // Given
+        var state = CreateListPromptStateFromItems(new[] { "alpha", "jazz", "kite" }, searchEnabled: true);
+
+        // When
+        state.Update(key.ToConsoleKeyInfo());
+
+        // Then
+        state.SearchText.ShouldBe(((char)key).ToString());
+        state.Index.ShouldBe(expectedIndex);
+    }
+
+    [Theory]
+    [InlineData(ConsoleKey.J)]
+    [InlineData(ConsoleKey.K)]
+    public void Should_Not_Move_The_Selection_When_The_Search_Matches_Nothing(ConsoleKey key)
+    {
+        // Given
+        var state = CreateListPromptStateFromItems(new[] { "alpha", "bravo", "charlie" }, searchEnabled: true, initialIndex: 2);
+        state.Update(ConsoleKey.X.ToConsoleKeyInfo());
+        var index = state.Index;
+
+        // When
+        state.Update(key.ToConsoleKeyInfo());
+
+        // Then
+        state.SearchText.ShouldBe("X" + (char)key);
+        state.Index.ShouldBe(index);
+    }
+
+    [Theory]
+    [InlineData(ConsoleKey.J)]
+    [InlineData(ConsoleKey.K)]
+    public void Should_Still_Navigate_With_J_And_K_When_Search_Is_Disabled(ConsoleKey key)
+    {
+        // Given
+        var state = CreateListPromptStateFromItems(new[] { "alpha", "bravo", "charlie" }, searchEnabled: false, initialIndex: 1);
+
+        // When
+        state.Update(key.ToConsoleKeyInfo());
+
+        // Then
+        state.SearchText.ShouldBeEmpty();
+        state.Index.ShouldBe(key == ConsoleKey.J ? 2 : 0);
+    }
+
+    [Theory]
+    [InlineData(ConsoleKey.DownArrow, 2)]
+    [InlineData(ConsoleKey.UpArrow, 0)]
+    public void Should_Still_Navigate_With_Arrows_When_Search_Is_Enabled(ConsoleKey key, int expectedIndex)
+    {
+        // Given
+        var state = CreateListPromptStateFromItems(new[] { "alpha", "bravo", "charlie" }, searchEnabled: true, initialIndex: 1);
+
+        // When
+        state.Update(key.ToConsoleKeyInfo());
+
+        // Then
+        state.SearchText.ShouldBeEmpty();
+        state.Index.ShouldBe(expectedIndex);
     }
 }
