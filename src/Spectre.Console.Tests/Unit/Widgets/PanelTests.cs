@@ -608,4 +608,138 @@ public sealed class PanelTests
         // Then
         return Verifier.Verify(console.Output);
     }
+
+    [Fact]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/940")]
+    public void Should_Not_Reserve_Space_For_Border_Edges_Without_Width()
+    {
+        // Given
+        var console = new TestConsole();
+        var grid = new Grid { Expand = false };
+        grid.AddColumn(new GridColumn().Padding(0, 0));
+        grid.AddColumn(new GridColumn().Padding(0, 0));
+        grid.AddRow(
+            new Panel("ABC").Border(new EdgeBoxBorder(part => part switch
+            {
+                BoxBorderPart.TopLeft => "┌",
+                BoxBorderPart.Left => "│",
+                BoxBorderPart.BottomLeft => "└",
+                BoxBorderPart.Top or BoxBorderPart.Bottom => "─",
+                _ => string.Empty,
+            })),
+            new Panel("DEF").Border(new EdgeBoxBorder(part => part switch
+            {
+                BoxBorderPart.TopLeft => "┬",
+                BoxBorderPart.BottomLeft => "┴",
+                _ => BoxBorder.Square.GetPart(part),
+            })));
+
+        // When
+        console.Write(grid);
+
+        // Then
+        console.Lines.Select(line => line.TrimEnd()).ShouldBe(
+        [
+            "┌─────┬─────┐",
+            "│ ABC │ DEF │",
+            "└─────┴─────┘",
+        ]);
+    }
+
+    [Theory]
+    [InlineData("", "│")]
+    [InlineData("│", "")]
+    [InlineData("", "")]
+    [InlineData("［", "］")]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/940")]
+    public void Should_Fill_Explicit_Width_Regardless_Of_Edge_Width(string left, string right)
+    {
+        // Given
+        var console = new TestConsole();
+        var border = new EdgeBoxBorder(part =>
+            part.ToString().EndsWith("Left") ? left : part.ToString().EndsWith("Right") ? right : "─");
+        var panel = new Panel("Hello").Border(border).Header("A");
+        panel.Width = 12;
+
+        // When
+        console.Write(panel);
+
+        // Then
+        console.Lines.Count.ShouldBe(3);
+        console.Lines.ShouldAllBe(line => line.GetCellWidth() == 12);
+    }
+
+    [Theory]
+    [InlineData(BoxBorderPart.TopLeft)]
+    [InlineData(BoxBorderPart.TopRight)]
+    [InlineData(BoxBorderPart.Left)]
+    [InlineData(BoxBorderPart.Right)]
+    [InlineData(BoxBorderPart.BottomLeft)]
+    [InlineData(BoxBorderPart.BottomRight)]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/940")]
+    public void Should_Align_All_Lines_When_Edges_Have_Different_Widths(BoxBorderPart widest)
+    {
+        // Given
+        var console = new TestConsole();
+        var border = new EdgeBoxBorder(part =>
+            part == widest ? "++++" : part is BoxBorderPart.Top or BoxBorderPart.Bottom ? "-" : string.Empty);
+        var panel = new Panel("A").Border(border).Padding(0, 0);
+
+        // When
+        console.Write(panel);
+
+        // Then
+        console.Lines.Count.ShouldBe(3);
+        console.Lines.ShouldAllBe(line => line.Length == 5);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("++")]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/940")]
+    public void Should_Fit_Header_Regardless_Of_Edge_Width(string edge)
+    {
+        // Given
+        var console = new TestConsole();
+        var border = new EdgeBoxBorder(part => part is BoxBorderPart.Top or BoxBorderPart.Bottom ? "-" : edge);
+
+        // When
+        console.Write(new Panel("A").Border(border).Header("Header"));
+
+        // Then
+        console.Lines[0].ShouldBe($"{edge}-Header-{edge}");
+        console.Lines.ShouldAllBe(line => line.Length == console.Lines[0].Length);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/940")]
+    public void Should_Measure_Edges_Of_The_Border_That_Is_Drawn_When_Unicode_Is_Not_Supported(bool useSafeBorder)
+    {
+        // Given
+        var console = new TestConsole().SupportsUnicode(false);
+        var safeBorder = new EdgeBoxBorder(part => part is BoxBorderPart.Top or BoxBorderPart.Bottom ? "-" : string.Empty);
+        var border = new EdgeBoxBorder(part => part is BoxBorderPart.Top or BoxBorderPart.Bottom ? "─" : "││", safeBorder);
+        var panel = new Panel("Hello").Border(border);
+        panel.UseSafeBorder = useSafeBorder;
+        panel.Width = 12;
+
+        // When
+        console.Write(panel);
+
+        // Then
+        console.Lines.Count.ShouldBe(3);
+        console.Lines.ShouldAllBe(line => line.Length == 12);
+    }
+
+    private sealed class EdgeBoxBorder(Func<BoxBorderPart, string> getPart, BoxBorder? safeBorder = null) : BoxBorder
+    {
+        public override BoxBorder? SafeBorder => safeBorder;
+
+        public override string GetPart(BoxBorderPart part)
+        {
+            return getPart(part);
+        }
+    }
 }
