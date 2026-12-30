@@ -394,6 +394,31 @@ public sealed class SelectionPromptTests
         console.Output.ShouldContain($"{ESC}[38;5;12m> {ESC}[0m{ESC}[1;38;5;12;48;5;11mItem {ESC}[0m{ESC}[38;5;12m2{ESC}[0m ");
     }
 
+    [Theory]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/2296")]
+    [InlineData('j', ConsoleKey.J)]
+    [InlineData('k', ConsoleKey.K)]
+    public void Should_Not_Move_Selection_When_Search_With_J_Or_K_Has_No_Match(char character, ConsoleKey key)
+    {
+        // Given
+        var console = new TestConsole();
+        console.Profile.Capabilities.Interactive = true;
+        console.EmitAnsiSequences();
+        console.Input.PushKey(new ConsoleKeyInfo('b', ConsoleKey.B, false, false, false));
+        console.Input.PushKey(new ConsoleKeyInfo(character, key, false, false, false));
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        // When
+        var prompt = new SelectionPrompt<string>()
+            .Title("Select one")
+            .EnableSearch()
+            .AddChoices("Apple", "Banana", "Cherry");
+        var result = prompt.Show(console);
+
+        // Then
+        result.ShouldBe("Banana");
+    }
+
     [Fact]
     public void Should_Return_CancelResult_On_Cancel_FuncVersion()
     {

@@ -67,7 +67,7 @@ internal sealed class ListPromptState<T>
             switch (keyInfo.Key)
             {
                 case ConsoleKey.UpArrow:
-                case ConsoleKey.K:
+                case ConsoleKey.K when !SearchEnabled:
                     if (currentSelectableIndex > 0)
                     {
                         index = _selectableIndexes[currentSelectableIndex - 1];
@@ -80,7 +80,7 @@ internal sealed class ListPromptState<T>
                     break;
 
                 case ConsoleKey.DownArrow:
-                case ConsoleKey.J:
+                case ConsoleKey.J when !SearchEnabled:
                     if (currentSelectableIndex < _selectableIndexes.Count - 1)
                     {
                         index = _selectableIndexes[currentSelectableIndex + 1];
@@ -127,8 +127,10 @@ internal sealed class ListPromptState<T>
         {
             index = keyInfo.Key switch
             {
-                ConsoleKey.UpArrow or ConsoleKey.K => Index - 1,
-                ConsoleKey.DownArrow or ConsoleKey.J => Index + 1,
+                ConsoleKey.UpArrow => Index - 1,
+                ConsoleKey.K when !SearchEnabled => Index - 1,
+                ConsoleKey.DownArrow => Index + 1,
+                ConsoleKey.J when !SearchEnabled => Index + 1,
                 ConsoleKey.Home => 0,
                 ConsoleKey.End => ItemCount - 1,
                 ConsoleKey.PageUp => Index - PageSize,
