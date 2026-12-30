@@ -5,6 +5,9 @@ namespace Spectre.Console;
 /// </summary>
 public abstract partial class TableBorder
 {
+    [ThreadStatic]
+    private static SpanSeparatorContext? _spanSeparatorContext;
+
     /// <summary>
     /// Gets a value indicating whether or not the border is visible.
     /// </summary>
@@ -45,6 +48,12 @@ public abstract partial class TableBorder
         ArgumentNullException.ThrowIfNull(columns);
 
         var (left, center, separator, right) = GetTableParts(part);
+        var hasSpanContext = _spanSeparatorContext is { } spanContext
+            && ReferenceEquals(spanContext.Border, this)
+            && spanContext.Part == part
+            && !string.IsNullOrEmpty(separator)
+            && (spanContext.AboveSeparators == null || spanContext.AboveSeparators.Count == widths.Count - 1)
+            && (spanContext.BelowSeparators == null || spanContext.BelowSeparators.Count == widths.Count - 1);
 
         var builder = new StringBuilder();
         builder.Append(left);
@@ -57,7 +66,30 @@ public abstract partial class TableBorder
 
             if (!lastColumn)
             {
-                builder.Append(separator);
+                if (hasSpanContext)
+                {
+                    var activeContext = _spanSeparatorContext!.Value;
+                    var hasAbove = part != TablePart.Top
+                        && (activeContext.AboveSeparators == null || activeContext.AboveSeparators[columnIndex]);
+                    var hasBelow = part != TablePart.Bottom
+                        && (activeContext.BelowSeparators == null || activeContext.BelowSeparators[columnIndex]);
+
+                    var cellSeparator = (hasAbove, hasBelow) switch
+                    {
+                        (true, true) => separator,
+                        (true, false) when part == TablePart.Bottom => separator,
+                        (false, true) when part == TablePart.Top => separator,
+                        (true, false) => GetJunction(separator, hasAbove: true),
+                        (false, true) => GetJunction(separator, hasAbove: false),
+                        (false, false) => center,
+                    };
+
+                    builder.Append(cellSeparator);
+                }
+                else
+                {
+                    builder.Append(separator);
+                }
             }
         }
 
@@ -75,48 +107,41 @@ public abstract partial class TableBorder
         var hasMergedAbove = aboveSeparators != null && aboveSeparators.Any(s => !s);
         var hasMergedBelow = belowSeparators != null && belowSeparators.Any(s => !s);
 
-        if ((!hasMergedAbove && !hasMergedBelow)
-            || this is Rendering.MarkdownTableBorder or Rendering.MinimalistTableBorder)
+        if (!hasMergedAbove && !hasMergedBelow)
         {
             return GetColumnRow(part, widths, columns);
         }
 
-        var (left, center, separator, right) = GetTableParts(part);
-        if (string.IsNullOrEmpty(separator))
+        var previous = _spanSeparatorContext;
+        _spanSeparatorContext = new SpanSeparatorContext(this, part, aboveSeparators, belowSeparators);
+        try
         {
             return GetColumnRow(part, widths, columns);
         }
-
-        var builder = new StringBuilder();
-        builder.Append(left);
-
-        foreach (var (columnIndex, _, lastColumn, columnWidth) in widths.Enumerate())
+        finally
         {
-            var padding = columns[columnIndex].Padding;
-            var centerWidth = padding.GetLeftSafe() + columnWidth + padding.GetRightSafe();
-            builder.Append(center.Repeat(centerWidth));
-
-            if (!lastColumn)
-            {
-                var hasAbove = part != TablePart.Top && (aboveSeparators == null || aboveSeparators[columnIndex]);
-                var hasBelow = part != TablePart.Bottom && (belowSeparators == null || belowSeparators[columnIndex]);
-
-                var cellSeparator = (hasAbove, hasBelow) switch
-                {
-                    (true, true) => separator,
-                    (true, false) when part == TablePart.Bottom => separator,
-                    (false, true) when part == TablePart.Top => separator,
-                    (true, false) => GetJunction(separator, hasAbove: true),
-                    (false, true) => GetJunction(separator, hasAbove: false),
-                    (false, false) => center,
-                };
-
-                builder.Append(cellSeparator);
-            }
+            _spanSeparatorContext = previous;
         }
+    }
 
-        builder.Append(right);
-        return builder.ToString();
+    private readonly struct SpanSeparatorContext
+    {
+        public TableBorder Border { get; }
+        public TablePart Part { get; }
+        public IReadOnlyList<bool>? AboveSeparators { get; }
+        public IReadOnlyList<bool>? BelowSeparators { get; }
+
+        public SpanSeparatorContext(
+            TableBorder border,
+            TablePart part,
+            IReadOnlyList<bool>? aboveSeparators,
+            IReadOnlyList<bool>? belowSeparators)
+        {
+            Border = border;
+            Part = part;
+            AboveSeparators = aboveSeparators;
+            BelowSeparators = belowSeparators;
+        }
     }
 
     // Removes the upper or lower arm of a separator, but keeps its line style
