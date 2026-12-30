@@ -288,6 +288,29 @@ public sealed class ListPromptStateTests
         state.Index.ShouldBe(indexBefore);
     }
 
+    [Theory]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/2296")]
+    [InlineData(ConsoleKey.J, true)]
+    [InlineData(ConsoleKey.J, false)]
+    [InlineData(ConsoleKey.K, true)]
+    [InlineData(ConsoleKey.K, false)]
+    public void Should_Only_Add_J_And_K_To_Search_Text_When_Search_Is_Enabled(ConsoleKey key, bool skipUnselectableItems)
+    {
+        // Given
+        var state = new ListPromptState<string>(
+            [new("Apple"), new("Banana"), new("Cherry")],
+            text => text,
+            10, false, SelectionMode.Independent, skipUnselectableItems, true, 1);
+        var keyInfo = key.ToConsoleKeyInfo();
+
+        // When
+        state.Update(keyInfo);
+
+        // Then
+        state.SearchText.ShouldBe(keyInfo.KeyChar.ToString());
+        state.Index.ShouldBe(1);
+    }
+
     [Fact]
     public void Should_Return_True_When_Tab_Changes_Index()
     {
