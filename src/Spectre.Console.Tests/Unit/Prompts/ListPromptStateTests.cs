@@ -311,6 +311,28 @@ public sealed class ListPromptStateTests
         state.Index.ShouldBe(1);
     }
 
+    [Theory]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/1653")]
+    [InlineData(ConsoleKey.Backspace, 1)]
+    [InlineData(ConsoleKey.Tab, 3)]
+    public void Should_Match_Displayed_Text_Instead_Of_Markup(ConsoleKey key, int expected)
+    {
+        // Given
+        var state = new ListPromptState<string>(
+            [new("[red]Stop[/]"), new("Reduce"), new("[red]Go[/]"), new("Red wine")],
+            text => text,
+            10, false, SelectionMode.Independent, true, true, 0);
+        state.Update(ConsoleKey.R.ToConsoleKeyInfo());
+        state.Update(ConsoleKey.E.ToConsoleKeyInfo());
+        state.Update(ConsoleKey.D.ToConsoleKeyInfo());
+
+        // When
+        state.Update(key.ToConsoleKeyInfo());
+
+        // Then
+        state.Index.ShouldBe(expected);
+    }
+
     [Fact]
     public void Should_Return_True_When_Tab_Changes_Index()
     {

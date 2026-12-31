@@ -529,6 +529,30 @@ public sealed class SelectionPromptTests
         result.ShouldBe("[Dev] Development");
     }
 
+    [Theory]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/1653")]
+    [InlineData("[Dev] W", "[[Dev]] App", "[[Dev]] Web")]
+    [InlineData("Save all", "Save", "[bold]Save[/] all")]
+    [InlineData("red", "[red]Stop[/]", "Reduce")]
+    public void Should_Search_Displayed_Text_Instead_Of_Markup(string search, string first, string expected)
+    {
+        // Given
+        var console = new TestConsole();
+        console.Profile.Capabilities.Interactive = true;
+        console.Input.PushText(search);
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        // When
+        var prompt = new SelectionPrompt<string>()
+            .Title("Select one")
+            .EnableSearch()
+            .AddChoices(first, expected);
+        var result = prompt.Show(console);
+
+        // Then
+        result.ShouldBe(expected);
+    }
+
     [Fact]
     public void Should_Initially_Select_The_First_Item_When_No_Default_Is_Specified()
     {
