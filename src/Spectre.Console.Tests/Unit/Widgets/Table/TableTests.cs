@@ -454,6 +454,193 @@ public sealed class TableTests
 
                 """.NormalizeLineEndings());
         }
+
+        [Fact]
+        [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/2297")]
+        public void Should_Call_Custom_GetColumnRow_Override_Next_To_Spanned_Cells()
+        {
+            // Given
+            var console = new TestConsole().Width(50);
+            var table = new Table()
+                .Border(new WavyBorder())
+                .ShowRowSeparators()
+                .AddColumns("A", "B", "C")
+                .AddRow("1", "2", "3")
+                .AddRow(new TableCell("wide").Span(2), new TableCell("4"))
+                .AddRow("5", "6", "7");
+
+            // When
+            console.Write(table);
+
+            // Then
+            console.Output.NormalizeLineEndings().ShouldBe(
+                """
+                ┌~~~┬~~~┬~~~┐
+                │ A │ B │ C │
+                ├~~~┼~~~┼~~~┤
+                │ 1 │ 2 │ 3 │
+                ├~~~┴~~~┼~~~┤
+                │ wide  │ 4 │
+                ├~~~┬~~~┼~~~┤
+                │ 5 │ 6 │ 7 │
+                └~~~┴~~~┴~~~┘
+
+                """.NormalizeLineEndings());
+        }
+
+        [Fact]
+        [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/2297")]
+        public void Should_Call_Custom_GetColumnRow_Without_Base_Call_Next_To_Spanned_Cells()
+        {
+            // Given
+            var console = new TestConsole().Width(50);
+            var border = new ConstantRowBorder("===");
+            var table = new Table()
+                .Border(border)
+                .ShowRowSeparators()
+                .AddColumns("A", "B", "C")
+                .AddRow(new TableCell("wide").Span(2), new TableCell("4"))
+                .AddRow("5", "6", "7");
+
+            // When
+            console.Write(table);
+
+            // Then
+            border.CallCount.ShouldBe(4);
+            console.Lines.Where(l => l.Length > 0).ShouldAllBe(l => l == "===" || l.StartsWith("│"));
+        }
+
+        [Fact]
+        [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/2297")]
+        public void Should_Allow_Custom_GetColumnRow_To_Delegate_With_Modified_Widths()
+        {
+            // Given
+            var console = new TestConsole().Width(50);
+            var table = new Table()
+                .Border(new SingleColumnDelegatingBorder())
+                .ShowRowSeparators()
+                .AddColumns("A", "B", "C")
+                .AddRow(new TableCell("wide").Span(2), new TableCell("4"))
+                .AddRow("5", "6", "7");
+
+            // When
+            console.Write(table);
+
+            // Then
+            console.Output.ShouldContain("┌───┐");
+            console.Output.ShouldContain("└───┘");
+        }
+
+        [Fact]
+        [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/2297")]
+        public void Should_Preserve_Span_Junctions_When_Forwarding_GetColumnRow_To_Another_Border()
+        {
+            // Given
+            var console = new TestConsole().Width(50);
+            var table = new Table()
+                .Border(new ForwardingBorder())
+                .ShowRowSeparators()
+                .AddColumns("A", "B", "C")
+                .AddRow("1", "2", "3")
+                .AddRow(new TableCell("wide").Span(2), new TableCell("4"))
+                .AddRow("5", "6", "7");
+
+            // When
+            console.Write(table);
+
+            // Then
+            console.Output.NormalizeLineEndings().ShouldBe(
+                """
+                ┌───┬───┬───┐
+                │ A │ B │ C │
+                ├───┼───┼───┤
+                │ 1 │ 2 │ 3 │
+                ├───┴───┼───┤
+                │ wide  │ 4 │
+                ├───┬───┼───┤
+                │ 5 │ 6 │ 7 │
+                └───┴───┴───┘
+
+                """.NormalizeLineEndings());
+        }
+
+        [Fact]
+        public void Should_Preserve_Markdown_And_Minimalist_Borders_With_Spanned_Cells()
+        {
+            // Given
+            var console = new TestConsole().Width(50);
+            var markdown = new Table()
+                .Border(TableBorder.Markdown)
+                .AddColumns("A", "B", "C")
+                .AddRow(new TableCell("wide").Span(2), new TableCell("4"))
+                .AddRow("5", "6", "7");
+            var minimalist = new Table()
+                .Border(TableBorder.Minimalist)
+                .AddColumns("A", "B", "C")
+                .AddRow(new TableCell("wide").Span(2), new TableCell("4"))
+                .AddRow("5", "6", "7");
+
+            // When
+            console.Write(markdown);
+            var mdOutput = console.Output.NormalizeLineEndings();
+            console.Clear();
+            console.Write(minimalist);
+            var minOutput = console.Output.NormalizeLineEndings();
+
+            // Then
+            mdOutput.ShouldContain("| - |");
+            mdOutput.ShouldNotContain("┴");
+            minOutput.ShouldNotContain("┴");
+            minOutput.ShouldNotContain("┬");
+        }
+
+        private sealed class WavyBorder : TableBorder
+        {
+            public override string GetPart(TableBorderPart part)
+                => TableBorder.Square.GetPart(part);
+
+            public override string GetColumnRow(TablePart part, IReadOnlyList<int> widths, IReadOnlyList<IColumn> columns)
+                => base.GetColumnRow(part, widths, columns).Replace('─', '~');
+        }
+
+        private sealed class ConstantRowBorder : TableBorder
+        {
+            private readonly string _row;
+
+            public int CallCount { get; private set; }
+
+            public ConstantRowBorder(string row)
+            {
+                _row = row;
+            }
+
+            public override string GetPart(TableBorderPart part)
+                => TableBorder.Square.GetPart(part);
+
+            public override string GetColumnRow(TablePart part, IReadOnlyList<int> widths, IReadOnlyList<IColumn> columns)
+            {
+                CallCount++;
+                return _row;
+            }
+        }
+
+        private sealed class SingleColumnDelegatingBorder : TableBorder
+        {
+            public override string GetPart(TableBorderPart part)
+                => TableBorder.Square.GetPart(part);
+
+            public override string GetColumnRow(TablePart part, IReadOnlyList<int> widths, IReadOnlyList<IColumn> columns)
+                => TableBorder.Square.GetColumnRow(part, [1], [columns[0]]);
+        }
+
+        private sealed class ForwardingBorder : TableBorder
+        {
+            public override string GetPart(TableBorderPart part)
+                => TableBorder.Square.GetPart(part);
+
+            public override string GetColumnRow(TablePart part, IReadOnlyList<int> widths, IReadOnlyList<IColumn> columns)
+                => TableBorder.Square.GetColumnRow(part, widths, columns);
+        }
     }
 
     [Fact]
