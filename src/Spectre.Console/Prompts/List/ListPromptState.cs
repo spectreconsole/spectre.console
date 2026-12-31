@@ -149,7 +149,7 @@ internal sealed class ListPromptState<T>
                 search = SearchText + keyInfo.KeyChar;
 
                 var item = Items.FirstOrDefault(x =>
-                    _converter.Invoke(x.Data).Contains(search, StringComparison.OrdinalIgnoreCase)
+                    _converter.Invoke(x.Data).RemoveMarkup().Contains(search, StringComparison.OrdinalIgnoreCase)
                     && (!x.IsGroup || Mode != SelectionMode.Leaf)
                     && !x.IsDisabled);
 
@@ -167,7 +167,7 @@ internal sealed class ListPromptState<T>
                 }
 
                 var item = Items.FirstOrDefault(x =>
-                    _converter.Invoke(x.Data).Contains(search, StringComparison.OrdinalIgnoreCase) &&
+                    _converter.Invoke(x.Data).RemoveMarkup().Contains(search, StringComparison.OrdinalIgnoreCase) &&
                     (!x.IsGroup || Mode != SelectionMode.Leaf) &&
                     !x.IsDisabled);
 
@@ -181,7 +181,7 @@ internal sealed class ListPromptState<T>
             {
                 var matches = Items.Select((item, i) => new { Item = item, Index = i })
                     .Where(x =>
-                        _converter.Invoke(x.Item.Data).Contains(search, StringComparison.OrdinalIgnoreCase) &&
+                        _converter.Invoke(x.Item.Data).RemoveMarkup().Contains(search, StringComparison.OrdinalIgnoreCase) &&
                         (!x.Item.IsGroup || Mode != SelectionMode.Leaf) &&
                         !x.Item.IsDisabled)
                     .Select(x => x.Index)
