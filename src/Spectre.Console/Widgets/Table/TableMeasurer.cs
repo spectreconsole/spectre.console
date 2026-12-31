@@ -297,7 +297,7 @@ internal sealed class TableMeasurer : TableAccessor
                 if ((_showBorder && _border.UsePadding) || _isGrid)
                 {
                     extraWidth += Columns[colIndex].Padding.GetLeftSafe();
-                    extraWidth += Columns[colIndex].Padding.GetRightSafe();
+                    extraWidth += Columns[colIndex - 1].Padding.GetRightSafe();
                 }
             }
         }

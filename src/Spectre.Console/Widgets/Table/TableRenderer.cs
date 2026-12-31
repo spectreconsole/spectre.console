@@ -69,7 +69,7 @@ internal static class TableRenderer
                             if ((context.ShowBorder && context.Border.UsePadding) || context.IsGrid)
                             {
                                 cellWidth += context.Columns[columnIndex + i].Padding.GetLeftSafe();
-                                cellWidth += context.Columns[columnIndex + i].Padding.GetRightSafe();
+                                cellWidth += context.Columns[columnIndex + i - 1].Padding.GetRightSafe();
                             }
                         }
                     }

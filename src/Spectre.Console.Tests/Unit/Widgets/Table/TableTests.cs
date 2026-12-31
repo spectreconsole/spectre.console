@@ -142,6 +142,42 @@ public sealed class TableTests
 
     public sealed class ColumnSpanning
     {
+        [Theory]
+        [InlineData(4, 1, null)]
+        [InlineData(1, 4, null)]
+        [InlineData(4, 2, 1)]
+        public void Should_Align_Spanned_Rows_With_Different_Column_Padding(int first, int second, int? third)
+        {
+            // Given
+            const string content = "Spanning all the columns";
+            var console = new TestConsole().Width(80);
+            var table = new Table()
+                .Border(TableBorder.Square)
+                .AddColumn("A", c => c.PadRight(first))
+                .AddColumn("B", c => c.PadRight(second));
+            if (third.HasValue)
+            {
+                table.AddColumn("C", c => c.PadRight(third.Value));
+                table.AddRow("one", "two", "six");
+            }
+            else
+            {
+                table.AddRow("one", "two");
+            }
+
+            table.AddRow(new TableCell(content).Span(table.Columns.Count));
+
+            // When
+            console.Write(table);
+
+            // Then
+            var lines = console.Output.SplitLines().Where(line => line.Length > 0).ToArray();
+            lines.Length.ShouldBe(6);
+            lines[4].ShouldContain(content);
+            var expectedWidth = 2 + 1 + content.Length + (third ?? second);
+            lines.ShouldAllBe(line => line.Length == expectedWidth);
+        }
+
         [Fact]
         [Expectation("Render_ColumnSpan_2")]
         public Task Should_Render_Table_With_2_Column_Span()
