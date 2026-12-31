@@ -53,7 +53,12 @@ public static partial class Emoji
             if (TryGetEmoji(emojiKey, out var emojiValue))
             {
                 output ??= new StringBuilder();
-                output.AppendSpan(span[..(index - 1)]);
+                // The opening colon is the character before the key, except right after a replacement,
+                // where the span starts at the key itself.
+                if (index > 0)
+                {
+                    output.AppendSpan(span[..(index - 1)]);
+                }
                 output.Append(emojiValue);
 
                 span = span.Slice(nextColonPos + 1);
