@@ -943,6 +943,28 @@ public sealed class SelectionPromptTests
         // Then
         selection.ShouldBe("Last");
     }
+
+    [Theory]
+    [InlineData(0, "Select one")]
+    [InlineData(12, "\nSelect one")]
+    [GitHubIssue("https://github.com/spectreconsole/spectre.console/issues/1793")]
+    public void Should_Start_On_Its_Own_Line(int cursorLeft, string expected)
+    {
+        // Given
+        var console = new TestConsole().Interactive();
+        console.Profile.Out = new CursorPositionOutput(console.Profile.Out.Writer, cursorLeft);
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        var prompt = new SelectionPrompt<string>()
+            .Title("Select one")
+            .AddChoices("First", "Second");
+
+        // When
+        prompt.Show(console);
+
+        // Then
+        console.Output.ShouldStartWith(expected);
+    }
 }
 
 file sealed class CustomSelectionItem

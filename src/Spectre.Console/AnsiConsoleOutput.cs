@@ -3,7 +3,7 @@ namespace Spectre.Console;
 /// <summary>
 /// Represents console output.
 /// </summary>
-public sealed class AnsiConsoleOutput : IAnsiConsoleOutput
+public sealed class AnsiConsoleOutput : IAnsiConsoleOutput, ICursorPositionOutput
 {
     /// <inheritdoc/>
     public TextWriter Writer { get; }
@@ -32,6 +32,9 @@ public sealed class AnsiConsoleOutput : IAnsiConsoleOutput
 
     /// <inheritdoc/>
     public int Height => ConsoleHelper.GetSafeHeight();
+
+    /// <inheritdoc/>
+    int ICursorPositionOutput.CursorLeft => IsTerminal ? ConsoleHelper.GetSafeCursorLeft() : 0;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AnsiConsoleOutput"/> class.

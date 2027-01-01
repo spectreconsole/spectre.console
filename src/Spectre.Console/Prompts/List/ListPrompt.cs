@@ -63,6 +63,13 @@ internal sealed class ListPrompt<T>
             _strategy.CalculateInitialIndex(nodes));
         var hook = new ListPromptRenderHook(_console, () => BuildRenderable(state));
 
+        // The prompt is redrawn from the first column, so text that
+        // already is on the current line would be overwritten.
+        if (_console.Profile.Out is ICursorPositionOutput { CursorLeft: > 0 })
+        {
+            _console.WriteLine();
+        }
+
         try
         {
             using (new RenderHookScope(_console, hook))
