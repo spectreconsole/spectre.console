@@ -1,3 +1,5 @@
+using System.ComponentModel;
+
 namespace Spectre.Console.Tests.Unit;
 
 [ExpectationPath("Prompts/Text")]
@@ -1075,11 +1077,111 @@ public sealed class TextPromptTests
         console.Output.Count(c => c == '\b').ShouldBe(2);
     }
 
+    [Fact]
+    public void Should_Return_Null_For_Empty_Input_If_Nullable_Value_Type_Allows_Empty()
+    {
+        // Given
+        var console = new TestConsole();
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        // When
+        var result = console.Prompt(new TextPrompt<int?>("Age?").AllowEmpty());
+
+        // Then
+        result.ShouldBeNull();
+        console.Output.ShouldNotContain("Invalid input");
+    }
+
+    [Fact]
+    public void Should_Return_Null_For_Empty_Input_If_Reference_Type_Allows_Empty()
+    {
+        // Given
+        var console = new TestConsole();
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        // When
+        var result = console.Prompt(new TextPrompt<Uri?>("Url?").AllowEmpty());
+
+        // Then
+        result.ShouldBeNull();
+        console.Output.ShouldNotContain("Invalid input");
+    }
+
+    [Fact]
+    public void Should_Run_Validator_With_Null_For_Empty_Input()
+    {
+        // Given
+        var console = new TestConsole();
+        console.Input.PushKey(ConsoleKey.Enter);
+        console.Input.PushTextWithEnter("42");
+        var values = new List<int?>();
+
+        // When
+        var result = console.Prompt(
+            new TextPrompt<int?>("Age?")
+                .AllowEmpty()
+                .Validate(value =>
+                {
+                    values.Add(value);
+                    return value != null;
+                }, "Age is required"));
+
+        // Then
+        result.ShouldBe(42);
+        values.ShouldBe([null, 42]);
+        console.Output.ShouldContain("Age is required");
+    }
+
+    [Fact]
+    public void Should_Return_Validation_Error_For_Empty_Input_If_Type_Cannot_Be_Null()
+    {
+        // Given
+        var console = new TestConsole();
+        console.Input.PushKey(ConsoleKey.Enter);
+        console.Input.PushTextWithEnter("42");
+
+        // When
+        var result = console.Prompt(new TextPrompt<int>("Age?").AllowEmpty());
+
+        // Then
+        result.ShouldBe(42);
+        console.Output.ShouldContain("Invalid input");
+    }
+
+    [Fact]
+    public void Should_Return_Validation_Error_If_Non_Empty_Input_Is_Converted_To_Null()
+    {
+        // Given
+        var console = new TestConsole();
+        console.Input.PushTextWithEnter("nothing");
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        // When
+        var result = console.Prompt(new TextPrompt<AlwaysNull?>("Value?").AllowEmpty());
+
+        // Then
+        result.ShouldBeNull();
+        console.Output.ShouldContain("Invalid input");
+    }
+
     private static void PushUnicodeText(TestConsole console, string text)
     {
         foreach (var character in text)
         {
             console.Input.PushKey(new ConsoleKeyInfo(character, ConsoleKey.Packet, false, false, false));
+        }
+    }
+
+    [TypeConverter(typeof(AlwaysNullConverter))]
+    public sealed class AlwaysNull
+    {
+    }
+
+    public sealed class AlwaysNullConverter : TypeConverter
+    {
+        public override object? ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
+        {
+            return null;
         }
     }
 }
