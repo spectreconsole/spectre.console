@@ -213,7 +213,7 @@ public sealed class TextPrompt<T> : IPrompt<T>, IHasCulture
                     }
                 }
                 else if (!TypeConverterHelper.TryConvertFromStringWithCulture<T>(input!, Culture, out result) ||
-                         result == null)
+                         (result == null && !(AllowEmpty && string.IsNullOrEmpty(input))))
                 {
                     console.MarkupLine(ValidationErrorMessage);
                     WritePrompt(console);
@@ -221,7 +221,7 @@ public sealed class TextPrompt<T> : IPrompt<T>, IHasCulture
                 }
 
                 // Run all validators
-                if (!ValidateResult(result, out var validationMessage))
+                if (!ValidateResult(result!, out var validationMessage))
                 {
                     console.MarkupLine(validationMessage);
                     WritePrompt(console);
@@ -229,7 +229,7 @@ public sealed class TextPrompt<T> : IPrompt<T>, IHasCulture
                 }
 
                 ClearPromptLine(console);
-                return result;
+                return result!;
             }
         }).ConfigureAwait(false);
     }
