@@ -20,6 +20,18 @@ internal static class ConsoleHelper
         }
     }
 
+    public static int GetSafeCursorLeft(int defaultValue = 0)
+    {
+        try
+        {
+            return System.Console.CursorLeft;
+        }
+        catch (IOException)
+        {
+            return defaultValue;
+        }
+    }
+
     public static int GetSafeHeight(int defaultValue = Constants.DefaultTerminalHeight)
     {
         try
